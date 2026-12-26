@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>STARLIGHT STAGE - 2~4P Motion Game</title>
+  <title>STARLIGHT STAGE - 2~4P Party</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -24,24 +24,24 @@
     }
     .hudGroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .hudBadge {
-      background: rgba(16, 10, 34, 0.82); border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(16, 10, 34, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.35);
       color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 800;
       font-size: 12px; white-space: nowrap; backdrop-filter: blur(6px);
     }
     .pScore { border-width: 2px; }
     #progressWrap {
-      width: 140px; height: 10px; background: rgba(255, 255, 255, 0.16);
+      width: 130px; height: 10px; background: rgba(255, 255, 255, 0.16);
       border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.3);
     }
     #progressBar {
       width: 0%; height: 100%;
-      background: linear-gradient(90deg, #ff4d94, #a855f7, #38bdf8);
+      background: linear-gradient(90deg, #ff4d94, #fde047, #38bdf8);
       transition: width 0.2s;
     }
     .hudBtn {
       pointer-events: auto; cursor: pointer;
-      background: rgba(255, 255, 255, 0.14); color: #fff;
-      border: 1.5px solid rgba(255,255,255,0.4); padding: 5px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16); color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.45); padding: 5px 10px; border-radius: 999px;
       font-weight: 800; font-size: 11px; backdrop-filter: blur(6px);
     }
 
@@ -56,18 +56,18 @@
     #overlay {
       position: fixed; inset: 0; z-index: 30;
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      overflow-y: auto; padding: 14px 12px 24px;
+      overflow-y: auto; padding: 12px 12px 24px;
       background: radial-gradient(circle at 50% 18%, #2e1065 0%, #120826 55%, #070312 100%);
       text-align: center;
     }
     .logo {
-      font-size: clamp(24px, 5vw, 40px); font-weight: 900; letter-spacing: 2px;
-      background: linear-gradient(90deg, #ff6ec7, #c084fc, #38bdf8);
+      font-size: clamp(22px, 5vw, 38px); font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(90deg, #ff6ec7, #fde047, #38bdf8);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       margin: 2px 0 8px;
     }
     .panel {
-      width: 100%; max-width: 860px; background: rgba(255,255,255,0.06);
+      width: 100%; max-width: 900px; background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 10px 12px;
       margin-bottom: 10px; backdrop-filter: blur(10px);
     }
@@ -75,10 +75,10 @@
       font-size: 12px; font-weight: 800; color: #cbd5e1; letter-spacing: 1px;
       text-transform: uppercase; margin-bottom: 8px;
     }
-    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
     .choiceBtn {
-      padding: 6px 12px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.06); color: #e2e8f0; font-weight: 700; font-size: 12px;
+      padding: 6px 10px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.06); color: #e2e8f0; font-weight: 700; font-size: 11px;
       cursor: pointer;
     }
     .choiceBtn.active {
@@ -87,21 +87,27 @@
     }
 
     .playersGrid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px;
     }
     .pCard {
       background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.16);
       border-radius: 14px; padding: 8px;
     }
+    .previewRow { display: flex; justify-content: center; gap: 8px; margin: 4px 0 6px; align-items: center; }
     .facePreview {
-      width: 52px; height: 52px; border-radius: 50%; margin: 4px auto 6px;
+      width: 48px; height: 48px; border-radius: 50%;
       border: 2px solid #fff; background: #312e81; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900;
     }
-    .facePreview img { width: 100%; height: 100%; object-fit: cover; }
+    .outfitPreview {
+      width: 46px; height: 48px; border-radius: 10px;
+      border: 2px dashed rgba(255,255,255,0.5); background: #1e1b4b; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1;
+    }
+    .facePreview img, .outfitPreview img { width: 100%; height: 100%; object-fit: cover; }
     .photoBtn {
-      margin-top: 6px; padding: 5px 10px; border: none; border-radius: 999px;
-      background: rgba(255,255,255,0.18); color: #fff; font-weight: 800; font-size: 11px;
+      margin-top: 6px; padding: 6px 10px; border: none; border-radius: 999px;
+      background: linear-gradient(90deg, #ec4899, #38bdf8); color: #fff; font-weight: 800; font-size: 11px;
       cursor: pointer;
     }
 
@@ -113,22 +119,36 @@
     }
     #status { margin-top: 6px; font-weight: 700; color: #38bdf8; font-size: 12px; }
 
-    /* Photo Capture Modal */
+    /* Photo Capture Modal (Face + Outfit Guide + Front/Rear Switch) */
     #photoModal {
       display: none; position: fixed; inset: 0; z-index: 50;
-      background: rgba(7, 3, 18, 0.92); flex-direction: column;
+      background: rgba(7, 3, 18, 0.94); flex-direction: column;
       align-items: center; justify-content: center; padding: 16px;
     }
     #snapWrap {
-      position: relative; width: 230px; height: 230px; border-radius: 50%;
+      position: relative; width: 240px; height: 320px; border-radius: 20px;
       overflow: hidden; border: 4px solid #ec4899; background: #000;
       box-shadow: 0 0 28px rgba(236, 72, 153, 0.6);
     }
     #snapVideo { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-    .snapBtns { display: flex; gap: 12px; margin-top: 16px; }
+    .guideFace {
+      position: absolute; top: 12%; left: 50%; transform: translateX(-50%);
+      width: 96px; height: 96px; border: 3px dashed #fde047; border-radius: 50%;
+      pointer-events: none;
+    }
+    .guideOutfit {
+      position: absolute; top: 46%; left: 50%; transform: translateX(-50%);
+      width: 140px; height: 140px; border: 3px dashed #38bdf8; border-radius: 14px;
+      pointer-events: none;
+    }
+    .guideLabel {
+      position: absolute; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+      pointer-events: none; left: 50%; transform: translateX(-50%);
+    }
+    .snapBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
     .snapBtn {
-      padding: 11px 24px; border-radius: 999px; border: 2px solid #fff;
-      font-weight: 800; font-size: 15px; cursor: pointer; color: #fff;
+      padding: 10px 18px; border-radius: 999px; border: 2px solid #fff;
+      font-weight: 800; font-size: 14px; cursor: pointer; color: #fff;
     }
   </style>
 </head>
@@ -149,9 +169,16 @@
 
   <!-- Photo Capture Modal -->
   <div id="photoModal">
-    <div style="color:#fff; font-weight:800; font-size:17px; margin-bottom:12px;" id="snapTitle">Center P1's face in the circle</div>
-    <div id="snapWrap"><video id="snapVideo" autoplay playsinline muted></video></div>
+    <div style="color:#fff; font-weight:800; font-size:16px; margin-bottom:10px;" id="snapTitle">Fit Face & Outfit in the boxes!</div>
+    <div id="snapWrap">
+      <video id="snapVideo" autoplay playsinline muted></video>
+      <div class="guideFace"></div>
+      <div class="guideLabel" style="top:4%; background:#fde047; color:#000;">FACE</div>
+      <div class="guideOutfit"></div>
+      <div class="guideLabel" style="top:91%; background:#38bdf8; color:#000;">YOUR OUTFIT</div>
+    </div>
     <div class="snapBtns">
+      <button class="snapBtn" id="switchCamBtn" style="background:#0ea5e9;">🔄 SWITCH CAM</button>
       <button class="snapBtn" id="takePhotoBtn" style="background:#ec4899;">SNAP</button>
       <button class="snapBtn" id="cancelPhotoBtn" style="background:#475569;">CANCEL</button>
     </div>
@@ -159,7 +186,7 @@
 
   <!-- Start Screen -->
   <div id="overlay">
-    <div class="logo">STARLIGHT STAGE</div>
+    <div class="logo">STARLIGHT PARTY STAGE</div>
 
     <div class="panel">
       <div class="panelTitle">1. Players & Stage Theme</div>
@@ -177,11 +204,11 @@
     </div>
 
     <div class="panel">
-      <div class="panelTitle">2. Character Style & Face Photo</div>
+      <div class="panelTitle">2. Character Style + Face & Outfit Photo</div>
       <div class="playersGrid" id="playersGrid"></div>
     </div>
 
-    <button id="startBtn">START SHOW</button>
+    <button id="startBtn">START PARTY!</button>
     <div id="status"></div>
   </div>
 
@@ -210,12 +237,13 @@
     const photoModal = document.getElementById("photoModal");
     const snapVideo = document.getElementById("snapVideo");
     const snapTitle = document.getElementById("snapTitle");
+    const switchCamBtn = document.getElementById("switchCamBtn");
     const takePhotoBtn = document.getElementById("takePhotoBtn");
     const cancelPhotoBtn = document.getElementById("cancelPhotoBtn");
     let snapStream = null;
     let activeSnapPlayer = 0;
+    let snapFacingMode = "user"; // "user" (front) or "environment" (rear)
 
-    // Refined concert runway themes (no cartoonish emojis)
     const THEMES = [
       { skyTop: "#1a0928", skyBot: "#4a184b", floor1: "#1c0b2e", floor2: "#36124d", grid: "#ff6ec7", accent: "#ffd166", beam: "rgba(255, 110, 199, 0.14)" },
       { skyTop: "#061a2e", skyBot: "#0e4263", floor1: "#081c30", floor2: "#0f3854", grid: "#38bdf8", accent: "#67e8f9", beam: "rgba(56, 189, 248, 0.14)" },
@@ -224,17 +252,21 @@
     ];
 
     const CHAR_STYLES = [
-      { name: "Rose", main: "#ff4d94", sub: "#ffb3d1", trim: "#fde047", cape: "#ff75b5", hair1: "#4a1238", hair2: "#ff69b4", boots: "#9d174d" },
-      { name: "Violet", main: "#9333ea", sub: "#e9d5ff", trim: "#67e8f9", cape: "#c084fc", hair1: "#2e1065", hair2: "#a855f7", boots: "#581c87" },
-      { name: "Aqua", main: "#0ea5e9", sub: "#bae6fd", trim: "#fde047", cape: "#38bdf8", hair1: "#0c4a6e", hair2: "#38bdf8", boots: "#075985" },
-      { name: "Gold", main: "#f59e0b", sub: "#fef08a", trim: "#ff4d94", cape: "#fbbf24", hair1: "#451a03", hair2: "#f59e0b", boots: "#9a3412" }
+      { name: "Barbie Pink", kind: "barbie", main: "#ff3e9d", sub: "#ffc2e2", trim: "#fde047", cape: "#ff75b5", hair1: "#f5c542", hair2: "#ff69b4", boots: "#db2777" },
+      { name: "Ice Queen", kind: "elsa", main: "#38bdf8", sub: "#e0f2fe", trim: "#ffffff", cape: "#bae6fd", hair1: "#e0f2fe", hair2: "#93c5fd", boots: "#0284c7" },
+      { name: "Unicorn", kind: "unicorn", main: "#f0abfc", sub: "#fef08a", trim: "#67e8f9", cape: "#a5f3fc", hair1: "#f472b6", hair2: "#a855f7", boots: "#c084fc" },
+      { name: "Violet Idol", kind: "idol", main: "#9333ea", sub: "#e9d5ff", trim: "#67e8f9", cape: "#c084fc", hair1: "#2e1065", hair2: "#a855f7", boots: "#581c87" },
+      { name: "Aqua Fairy", kind: "fairy", main: "#14b8a6", sub: "#99f6e4", trim: "#fde047", cape: "#5eead4", hair1: "#0f766e", hair2: "#2dd4bf", boots: "#0d9488" },
+      { name: "Gold Hunter", kind: "hunter", main: "#f59e0b", sub: "#fef08a", trim: "#ff4d94", cape: "#fbbf24", hair1: "#451a03", hair2: "#f59e0b", boots: "#9a3412" }
     ];
 
     let numPlayers = 2;
     let selectedTheme = 0;
     const selectedChars = [0, 1, 2, 3];
     const faceImages = [null, null, null, null];
+    const outfitImages = [null, null, null, null];
     const faceDataUrls = [null, null, null, null];
+    const outfitDataUrls = [null, null, null, null];
 
     function renderPlayerCards() {
       playersGrid.innerHTML = "";
@@ -245,21 +277,24 @@
         card.style.borderColor = s.main;
         card.innerHTML = `
           <div style="font-weight:800; font-size:12px; color:${s.sub};">PLAYER ${i + 1}</div>
-          <div class="facePreview" id="facePreview${i}" style="border-color:${s.main};">
-            ${faceDataUrls[i] ? `<img src="${faceDataUrls[i]}" alt="P${i+1}">` : `P${i+1}`}
+          <div class="previewRow">
+            <div class="facePreview" style="border-color:${s.main};">
+              ${faceDataUrls[i] ? `<img src="${faceDataUrls[i]}" alt="F${i+1}">` : `FACE`}
+            </div>
+            <div class="outfitPreview">
+              ${outfitDataUrls[i] ? `<img src="${outfitDataUrls[i]}" alt="O${i+1}">` : `OUTFIT`}
+            </div>
           </div>
-          <div class="row" data-p="${i}">
+          <div class="row">
             ${CHAR_STYLES.map((cs, ci) => `<button class="choiceBtn ${selectedChars[i] === ci ? 'active' : ''}" data-p="${i}" data-c="${ci}">${cs.name}</button>`).join("")}
           </div>
-          <button class="photoBtn" data-photo="${i}">TAKE P${i + 1} PHOTO</button>
+          <button class="photoBtn" data-photo="${i}">SNAP P${i + 1} FACE + OUTFIT</button>
         `;
         playersGrid.appendChild(card);
       }
-
       playersGrid.querySelectorAll(".choiceBtn").forEach(btn => {
         btn.addEventListener("click", () => {
-          const p = Number(btn.dataset.p), c = Number(btn.dataset.c);
-          selectedChars[p] = c;
+          selectedChars[Number(btn.dataset.p)] = Number(btn.dataset.c);
           renderPlayerCards();
         });
       });
@@ -287,21 +322,36 @@
 
     renderPlayerCards();
 
-    async function openPhotoModal(pIdx) {
-      activeSnapPlayer = pIdx;
-      snapTitle.textContent = `Center P${pIdx + 1}'s face in the circle`;
-      photoModal.style.display = "flex";
+    async function startSnapStream() {
+      if (snapStream) {
+        snapStream.getTracks().forEach(t => t.stop());
+        snapStream = null;
+      }
       try {
         snapStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } },
+          video: { facingMode: { ideal: snapFacingMode }, width: { ideal: 480 }, height: { ideal: 640 } },
           audio: false
         });
         snapVideo.srcObject = snapStream;
+        // Mirror only when using the front camera
+        snapVideo.style.transform = snapFacingMode === "user" ? "scaleX(-1)" : "none";
+        switchCamBtn.textContent = snapFacingMode === "user" ? "🔄 REAR CAM" : "🔄 FRONT CAM";
       } catch (e) {
-        alert("Please allow camera access: " + e.message);
-        closePhotoModal();
+        alert("Camera error: " + e.message);
       }
     }
+
+    async function openPhotoModal(pIdx) {
+      activeSnapPlayer = pIdx;
+      snapTitle.textContent = `P${pIdx + 1}: Fit FACE in yellow circle & OUTFIT in blue box!`;
+      photoModal.style.display = "flex";
+      await startSnapStream();
+    }
+
+    switchCamBtn.addEventListener("click", async () => {
+      snapFacingMode = snapFacingMode === "user" ? "environment" : "user";
+      await startSnapStream();
+    });
 
     function closePhotoModal() {
       photoModal.style.display = "none";
@@ -310,43 +360,57 @@
     cancelPhotoBtn.addEventListener("click", closePhotoModal);
 
     takePhotoBtn.addEventListener("click", () => {
-      const c = document.createElement("canvas");
-      const size = 220; c.width = size; c.height = size;
-      const cctx = c.getContext("2d");
-      const vw = snapVideo.videoWidth || 480, vh = snapVideo.videoHeight || 480;
-      const minSide = Math.min(vw, vh), sx = (vw - minSide) / 2, sy = (vh - minSide) / 2;
-      cctx.translate(size, 0); cctx.scale(-1, 1);
-      cctx.drawImage(snapVideo, sx, sy, minSide, minSide, 0, 0, size, size);
-      const dataUrl = c.toDataURL("image/png");
-      faceDataUrls[activeSnapPlayer] = dataUrl;
-      const img = new Image(); img.src = dataUrl;
-      faceImages[activeSnapPlayer] = img;
+      const vw = snapVideo.videoWidth || 480;
+      const vh = snapVideo.videoHeight || 640;
+
+      const full = document.createElement("canvas");
+      full.width = vw; full.height = vh;
+      const fctx = full.getContext("2d");
+      if (snapFacingMode === "user") {
+        fctx.translate(vw, 0); fctx.scale(-1, 1);
+      }
+      fctx.drawImage(snapVideo, 0, 0, vw, vh);
+
+      const faceSize = Math.min(vw, vh) * 0.42;
+      const fc = document.createElement("canvas");
+      fc.width = 200; fc.height = 200;
+      fc.getContext("2d").drawImage(full, (vw - faceSize) / 2, vh * 0.10, faceSize, faceSize, 0, 0, 200, 200);
+      const faceUrl = fc.toDataURL("image/png");
+      faceDataUrls[activeSnapPlayer] = faceUrl;
+      const fImg = new Image(); fImg.src = faceUrl;
+      faceImages[activeSnapPlayer] = fImg;
+
+      const ow = vw * 0.60;
+      const oh = vh * 0.46;
+      const oc = document.createElement("canvas");
+      oc.width = 220; oc.height = 220;
+      oc.getContext("2d").drawImage(full, (vw - ow) / 2, vh * 0.45, ow, oh, 0, 0, 220, 220);
+      const outfitUrl = oc.toDataURL("image/png");
+      outfitDataUrls[activeSnapPlayer] = outfitUrl;
+      const oImg = new Image(); oImg.src = outfitUrl;
+      outfitImages[activeSnapPlayer] = oImg;
+
       renderPlayerCards();
       closePhotoModal();
     });
 
     // ================= Game Engine =================
-    let poseLandmarker = null;
-    let running = false;
-    let lastVideoTime = -1;
-
+    let poseLandmarker = null, running = false, lastVideoTime = -1;
     let stage = 1, stageProgress = 0, roadOffset = 0, runCycle = 0, spawnTimer = 0, flashAlpha = 0;
     let obstacles = [], particles = [], skyline = [], arches = [], avatars = [], baselineY = [];
 
     function getTheme() { return THEMES[selectedTheme]; }
-    function getSpeedMult() { return 1 + (stage - 1) * 0.2; }
+    function getSpeedMult() { return 1 + (stage - 1) * 0.18; }
 
     function initPlayers() {
-      avatars = [];
-      baselineY = [];
+      avatars = []; baselineY = [];
       for (let i = 0; i < numPlayers; i++) {
-        const laneCenter = (i + 0.5) / numPlayers;
         avatars.push({
           id: i, score: 0, combo: 0,
-          laneX: laneCenter, offsetX: 0, nx: laneCenter,
-          lean: 0, ducking: false, jumping: false, handsUp: false, clapping: false, shielding: false,
-          punching: false, punchTimer: 0, jumpOffset: 0, duckLerp: 0,
-          lwX: 0, lwY: 0, rwX: 0, rwY: 0,
+          ducking: false, handsUp: false, clapping: false, shielding: false,
+          tPose: false, salute: false, balance: false,
+          lPunchTimer: 0, rPunchTimer: 0,
+          duckLerp: 0, lwX: 0, lwY: 0, rwX: 0, rwY: 0,
           feedback: "", feedbackColor: "#fff", feedbackTimer: 0
         });
         baselineY.push(null);
@@ -365,12 +429,7 @@
 
     function initDecor() {
       skyline = [];
-      for (let i = 0; i < 18; i++) {
-        skyline.push({
-          x: i / 18, w: 0.045 + Math.random() * 0.035,
-          h: 0.08 + Math.random() * 0.19, lights: Math.random()
-        });
-      }
+      for (let i = 0; i < 18; i++) skyline.push({ x: i / 18, w: 0.045 + Math.random() * 0.035, h: 0.08 + Math.random() * 0.19, lights: Math.random() });
       arches = [{ z: 0.1 }, { z: 0.43 }, { z: 0.76 }];
     }
 
@@ -381,43 +440,59 @@
       camCanvas.height = 100;
     }
     window.addEventListener("resize", resize);
-    resize();
-    initDecor();
+    resize(); initDecor();
 
-    // BGM Engine
+    // Cheerful & Humorous Party BGM
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let bgmOn = true, bgmStep = 0;
-    function playKick(t) {
+
+    function playBounceBass(freq, t) {
       const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.frequency.setValueAtTime(145, t); osc.frequency.exponentialRampToValueAtTime(40, t + 0.11);
-      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.13);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, t + 0.12);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.15);
     }
-    function playBass(freq, t) {
+    function playMarimba(freq, t) {
       const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.13);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.14);
     }
-    function playLead(freq, t) {
+    function playBoing(t) {
       const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.type = "triangle"; osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.15);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(620, t + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.18);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.21);
     }
-    const bassPattern = [110, 110, 146.8, 110, 130.8, 110, 164.8, 146.8];
-    const leadPattern = [440, 523.3, 659.3, 523.3, 587.3, 659.3, 784, 659.3, 523.3, 659.3, 880, 784, 659.3, 587.3, 523.3, 440];
+
+    const cheerfulMelody = [523.3, 659.3, 784, 659.3, 880, 784, 659.3, 523.3, 587.3, 659.3, 784, 1046.5, 880, 784, 659.3, 0];
+    const bouncyBass = [130.8, 0, 196, 0, 146.8, 0, 196, 0];
 
     function scheduleBgm() {
       if (!running) return;
       if (bgmOn && audioCtx.state === "running") {
         const t = audioCtx.currentTime;
-        if (bgmStep % 2 === 0) playKick(t);
-        playBass(bassPattern[bgmStep % bassPattern.length], t);
-        playLead(leadPattern[bgmStep % leadPattern.length], t);
+        const m = cheerfulMelody[bgmStep % cheerfulMelody.length];
+        const b = bouncyBass[bgmStep % bouncyBass.length];
+        if (m > 0) playMarimba(m, t);
+        if (b > 0) playBounceBass(b, t);
+        if (bgmStep % 16 === 14) playBoing(t);
         bgmStep++;
       }
-      const bpm = Math.min(182, 130 + (stage - 1) * 9);
+      const bpm = Math.min(185, 138 + (stage - 1) * 8);
       setTimeout(scheduleBgm, (60 / bpm / 2) * 1000);
     }
 
@@ -439,24 +514,18 @@
 
     async function enterFullscreenLandscape() {
       const el = document.documentElement;
-      try {
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      } catch (e) {}
-      try {
-        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
-      } catch (e) {}
+      try { if (el.requestFullscreen) await el.requestFullscreen(); else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen(); } catch (e) {}
+      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
     }
     fsBtn.addEventListener("click", enterFullscreenLandscape);
 
-    function spawnBurst(x, y, color, count = 18) {
+    function spawnBurst(x, y, color, count = 16) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2, spd = 2.5 + Math.random() * 8;
-        particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 26 + Math.random() * 14, r: 2.5 + Math.random() * 4.5, color });
+        particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 24 + Math.random() * 14, r: 2.5 + Math.random() * 4.5, color });
       }
     }
 
-    // Helper: 3D perspective lane coordinate
     function getLaneBounds(laneIdx, zNorm) {
       const w = canvas.width, h = canvas.height, horizonY = h * 0.38;
       const p = Math.pow(zNorm, 2.0);
@@ -468,69 +537,49 @@
       return { left, right: left + laneW, cx: left + laneW / 2, w: laneW, y, p };
     }
 
-    // ============ SLEEK CONCERT RUNWAY & SKYLINE WORLD ============
     function drawWorld() {
       const w = canvas.width, h = canvas.height, horizonY = h * 0.38;
       const theme = getTheme(), spdMult = getSpeedMult();
 
-      // Sky gradient
       const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
       sky.addColorStop(0, theme.skyTop); sky.addColorStop(1, theme.skyBot);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizonY);
 
-      // Concert Spotlight Beams
       ctx.save();
       for (let i = 0; i < 4; i++) {
-        const bx = w * (0.2 + i * 0.2);
-        const sway = Math.sin(runCycle * 0.4 + i * 1.4) * 90;
+        const bx = w * (0.2 + i * 0.2), sway = Math.sin(runCycle * 0.4 + i * 1.4) * 90;
         ctx.fillStyle = theme.beam;
-        ctx.beginPath();
-        ctx.moveTo(bx - 16, horizonY);
-        ctx.lineTo(bx + sway - 90, 0);
-        ctx.lineTo(bx + sway + 90, 0);
-        ctx.lineTo(bx + 16, horizonY);
-        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx - 16, horizonY); ctx.lineTo(bx + sway - 90, 0); ctx.lineTo(bx + sway + 90, 0); ctx.lineTo(bx + 16, horizonY); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
 
-      // Sleek Glowing City Skyline
       ctx.save();
       skyline.forEach(b => {
         const bx = b.x * w, bw = b.w * w, bh = b.h * h;
-        ctx.fillStyle = "rgba(8, 4, 20, 0.72)";
-        ctx.fillRect(bx, horizonY - bh, bw, bh);
-        ctx.fillStyle = theme.grid;
-        ctx.globalAlpha = 0.28 + Math.sin(runCycle + b.lights * 6) * 0.12;
-        ctx.fillRect(bx + 4, horizonY - bh + 8, bw - 8, 3);
-        ctx.fillRect(bx + 4, horizonY - bh + 22, bw - 8, 2);
+        ctx.fillStyle = "rgba(8, 4, 20, 0.72)"; ctx.fillRect(bx, horizonY - bh, bw, bh);
+        ctx.fillStyle = theme.grid; ctx.globalAlpha = 0.28 + Math.sin(runCycle + b.lights * 6) * 0.12;
+        ctx.fillRect(bx + 4, horizonY - bh + 8, bw - 8, 3); ctx.fillRect(bx + 4, horizonY - bh + 22, bw - 8, 2);
         ctx.globalAlpha = 1;
       });
       ctx.restore();
 
-      // Horizon Glow Bar
       ctx.save();
-      ctx.shadowColor = theme.grid; ctx.shadowBlur = 24;
-      ctx.fillStyle = theme.grid;
-      ctx.fillRect(0, horizonY - 2, w, 4);
+      ctx.shadowColor = theme.grid; ctx.shadowBlur = 24; ctx.fillStyle = theme.grid; ctx.fillRect(0, horizonY - 2, w, 4);
       ctx.restore();
 
-      // Reflective Stage Floor Background
       const bgFloor = ctx.createLinearGradient(0, horizonY, 0, h);
       bgFloor.addColorStop(0, theme.floor1); bgFloor.addColorStop(1, theme.floor2);
       ctx.fillStyle = bgFloor; ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      // Perspective Multi-Lane Runway
       const topHalf = w * 0.14, botHalf = w * 0.49;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(w / 2 - topHalf, horizonY); ctx.lineTo(w / 2 + topHalf, horizonY);
       ctx.lineTo(w / 2 + botHalf, h); ctx.lineTo(w / 2 - botHalf, h); ctx.closePath();
       const rwGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-      rwGrad.addColorStop(0, "rgba(18, 8, 38, 0.92)");
-      rwGrad.addColorStop(1, "rgba(38, 16, 70, 0.92)");
+      rwGrad.addColorStop(0, "rgba(18, 8, 38, 0.92)"); rwGrad.addColorStop(1, "rgba(38, 16, 70, 0.92)");
       ctx.fillStyle = rwGrad; ctx.fill();
 
-      // Lane Dividers (Color-coded lightly)
       for (let i = 0; i <= numPlayers; i++) {
         const ratio = i / numPlayers;
         const tx = (w / 2 - topHalf) + ratio * topHalf * 2;
@@ -540,48 +589,44 @@
         ctx.beginPath(); ctx.moveTo(tx, horizonY); ctx.lineTo(bx, h); ctx.stroke();
       }
 
-      // Scrolling Speed Grid Lines
       const rows = 14;
       for (let i = 0; i < rows; i++) {
         const t = ((i + (roadOffset % 1)) / rows), p = Math.pow(t, 2.0);
         const y = horizonY + p * (h - horizonY), half = topHalf + p * (botHalf - topHalf);
-        ctx.strokeStyle = theme.grid;
-        ctx.globalAlpha = 0.14 + p * 0.42;
-        ctx.lineWidth = 1.5 + p * 3.5;
+        ctx.strokeStyle = theme.grid; ctx.globalAlpha = 0.14 + p * 0.42; ctx.lineWidth = 1.5 + p * 3.5;
         ctx.beginPath(); ctx.moveTo(w / 2 - half, y); ctx.lineTo(w / 2 + half, y); ctx.stroke();
       }
       ctx.globalAlpha = 1;
       ctx.restore();
 
-      // Futuristic Light Arches
       arches.forEach(a => {
         a.z += 0.014 * spdMult;
         if (a.z > 1.05) a.z = 0.04;
         const p = Math.pow(a.z, 2.0), half = topHalf + p * (botHalf - topHalf), y = horizonY + p * (h - horizonY);
-        ctx.save();
-        ctx.strokeStyle = theme.accent;
-        ctx.globalAlpha = 0.18 + p * 0.55;
-        ctx.lineWidth = 2 + p * 7;
-        ctx.beginPath();
-        ctx.moveTo(w / 2 - half, y);
-        ctx.lineTo(w / 2 - half, y - 50 - p * 160);
-        ctx.lineTo(w / 2 + half, y - 50 - p * 160);
-        ctx.lineTo(w / 2 + half, y);
-        ctx.stroke();
+        ctx.save(); ctx.strokeStyle = theme.accent; ctx.globalAlpha = 0.18 + p * 0.55; ctx.lineWidth = 2 + p * 7;
+        ctx.beginPath(); ctx.moveTo(w / 2 - half, y); ctx.lineTo(w / 2 - half, y - 50 - p * 160);
+        ctx.lineTo(w / 2 + half, y - 50 - p * 160); ctx.lineTo(w / 2 + half, y); ctx.stroke();
         ctx.restore();
       });
     }
 
-    // ============ PER-PLAYER OBSTACLE SPAWNER ============
-    const ACTION_TYPES = ["jump", "duck", "punch", "handsup", "clap", "shield"];
+    const ACTION_TYPES = ["lpunch", "rpunch", "handsup", "duck", "clap", "shield", "tpose", "salute", "balance"];
+
     function spawnLaneObstacles() {
       const spdMult = getSpeedMult();
-      const speed = 0.0125 * spdMult;
+      const speed = 0.0115 * spdMult;
       for (let lane = 0; lane < numPlayers; lane++) {
-        // Each player gets their OWN obstacle/action!
         const type = ACTION_TYPES[Math.floor(Math.random() * ACTION_TYPES.length)];
         obstacles.push({ lane, type, z: 0.06, speed, resolved: false });
       }
+    }
+
+    function drawObLabel(x, y, text, color, z) {
+      if (z < 0.22) return;
+      ctx.save(); ctx.shadowBlur = 0;
+      ctx.font = `900 ${Math.floor(10 + z * 12)}px sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
     }
 
     function drawObstacles() {
@@ -589,90 +634,86 @@
         const ob = obstacles[i];
         ob.z += ob.speed;
         const b = getLaneBounds(ob.lane, ob.z);
-        const s = Math.max(18, b.w * 0.36);
+        const s = Math.max(18, b.w * 0.35);
 
         ctx.save();
-        if (ob.type === "jump") {
-          // Glowing Amber Barrier
-          ctx.fillStyle = "rgba(245, 158, 11, 0.85)";
-          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
-          ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 14;
-          ctx.fillRect(b.left + b.w * 0.1, b.y - s * 0.55, b.w * 0.8, s * 0.52);
-          ctx.strokeRect(b.left + b.w * 0.1, b.y - s * 0.55, b.w * 0.8, s * 0.52);
-          drawObLabel(b.cx, b.y - s * 0.72, "JUMP", "#fde047", ob.z);
+        const ty = b.y - s * 1.0;
+        if (ob.type === "lpunch") {
+          ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(251,113,133,0.35)";
+          ctx.beginPath(); ctx.arc(b.cx - s * 0.35, ty, s * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx - s * 0.35, ty, "L-PUNCH", "#fff", ob.z);
+        } else if (ob.type === "rpunch") {
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(56,189,248,0.35)";
+          ctx.beginPath(); ctx.arc(b.cx + s * 0.35, ty, s * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx + s * 0.35, ty, "R-PUNCH", "#fff", ob.z);
         } else if (ob.type === "duck") {
-          // Overhead Laser Gate
           const gy = b.y - s * 1.45;
-          ctx.fillStyle = "rgba(236, 72, 153, 0.85)";
-          ctx.shadowColor = "#ec4899"; ctx.shadowBlur = 16;
-          ctx.fillRect(b.left + b.w * 0.06, gy, b.w * 0.88, Math.max(8, s * 0.32));
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(b.left + b.w * 0.08, gy + s * 0.1, b.w * 0.84, Math.max(3, s * 0.1));
+          ctx.fillStyle = "rgba(236, 72, 153, 0.85)"; ctx.fillRect(b.left + b.w * 0.06, gy, b.w * 0.88, Math.max(8, s * 0.32));
+          ctx.fillStyle = "#fff"; ctx.fillRect(b.left + b.w * 0.08, gy + s * 0.1, b.w * 0.84, Math.max(3, s * 0.1));
           drawObLabel(b.cx, gy - 10, "DUCK", "#ff85c0", ob.z);
-        } else if (ob.type === "punch") {
-          // Glowing Target Ring
-          const ty = b.y - s * 0.95;
-          ctx.strokeStyle = "#ff4d94"; ctx.lineWidth = 5;
-          ctx.shadowColor = "#ff4d94"; ctx.shadowBlur = 18;
-          ctx.beginPath(); ctx.arc(b.cx, ty, s * 0.58, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = "rgba(255, 77, 148, 0.35)"; ctx.fill();
-          drawObLabel(b.cx, ty, "PUNCH", "#fff", ob.z);
         } else if (ob.type === "handsup") {
-          // Rising Star Prism
-          const ty = b.y - s * 1.2;
-          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4;
-          ctx.shadowColor = "#fde047"; ctx.shadowBlur = 18;
-          ctx.beginPath();
-          ctx.moveTo(b.cx, ty - s * 0.6); ctx.lineTo(b.cx + s * 0.55, ty);
-          ctx.lineTo(b.cx, ty + s * 0.6); ctx.lineTo(b.cx - s * 0.55, ty); ctx.closePath();
-          ctx.fillStyle = "rgba(253, 224, 71, 0.35)"; ctx.fill(); ctx.stroke();
-          drawObLabel(b.cx, ty, "UP!", "#fff", ob.z);
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(253,224,71,0.3)";
+          ctx.beginPath(); ctx.moveTo(b.cx, ty - s * 0.6); ctx.lineTo(b.cx + s * 0.55, ty); ctx.lineTo(b.cx, ty + s * 0.6); ctx.lineTo(b.cx - s * 0.55, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "HANDS UP", "#fff", ob.z);
         } else if (ob.type === "clap") {
-          // Twin Pulse Orbs
-          const ty = b.y - s * 0.9;
           ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
-          ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 16;
-          ctx.beginPath(); ctx.arc(b.cx - s * 0.25, ty, s * 0.28, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(b.cx + s * 0.25, ty, s * 0.28, 0, Math.PI * 2); ctx.fill();
-          drawObLabel(b.cx, ty - s * 0.5, "CLAP", "#bae6fd", ob.z);
+          ctx.beginPath(); ctx.arc(b.cx - s * 0.28, ty, s * 0.26, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(b.cx + s * 0.28, ty, s * 0.26, 0, Math.PI * 2); ctx.fill();
+          drawObLabel(b.cx, ty - s * 0.48, "CLAP!", "#bae6fd", ob.z);
         } else if (ob.type === "shield") {
-          // Hexagon Energy Core
-          const ty = b.y - s * 0.95;
-          ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 4;
-          ctx.shadowColor = "#00f5d4"; ctx.shadowBlur = 18;
+          ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(0,245,212,0.28)";
           ctx.beginPath();
           for (let k = 0; k < 6; k++) {
             const ang = (Math.PI / 3) * k;
-            const px = b.cx + Math.cos(ang) * s * 0.55;
-            const py = ty + Math.sin(ang) * s * 0.55;
+            const px = b.cx + Math.cos(ang) * s * 0.52, py = ty + Math.sin(ang) * s * 0.52;
             k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
           }
-          ctx.closePath(); ctx.fillStyle = "rgba(0, 245, 212, 0.25)"; ctx.fill(); ctx.stroke();
+          ctx.closePath(); ctx.fill(); ctx.stroke();
           drawObLabel(b.cx, ty, "SHIELD", "#fff", ob.z);
+        } else if (ob.type === "tpose") {
+          ctx.fillStyle = "rgba(192, 132, 252, 0.8)";
+          ctx.fillRect(b.cx - s * 0.85, ty - s * 0.14, s * 1.7, s * 0.28);
+          ctx.fillRect(b.cx - s * 0.16, ty - s * 0.35, s * 0.32, s * 0.85);
+          drawObLabel(b.cx, ty - s * 0.48, "T-POSE!", "#f5d0fe", ob.z);
+        } else if (ob.type === "salute") {
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(251,191,36,0.3)";
+          ctx.beginPath(); ctx.roundRect(b.cx - s * 0.65, ty - s * 0.4, s * 1.3, s * 0.75, 10); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "SALUTE!", "#fff", ob.z);
+        } else if (ob.type === "balance") {
+          ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(74,222,128,0.28)";
+          ctx.beginPath(); ctx.arc(b.cx, ty, s * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "1-LEG!", "#fff", ob.z);
         }
         ctx.restore();
 
-        // Early clear check for instant action feedback
         const av = avatars[ob.lane];
-        if (!ob.resolved && ob.z >= 0.62 && ob.z <= 0.98 && av) {
+        if (!ob.resolved && ob.z >= 0.55 && ob.z <= 0.99 && av) {
           let hit = false;
-          if (ob.type === "punch" && (av.punching || av.punchTimer > 0)) hit = true;
-          if (ob.type === "clap" && av.clapping) hit = true;
-          if (ob.type === "handsup" && av.handsUp) hit = true;
-          if (ob.type === "shield" && av.shielding) hit = true;
-          if (ob.type === "jump" && av.jumping) hit = true;
+          if (ob.type === "lpunch" && av.lPunchTimer > 0) hit = true;
+          if (ob.type === "rpunch" && av.rPunchTimer > 0) hit = true;
           if (ob.type === "duck" && av.ducking) hit = true;
+          if (ob.type === "handsup" && av.handsUp) hit = true;
+          if (ob.type === "clap" && av.clapping) hit = true;
+          if (ob.type === "shield" && av.shielding) hit = true;
+          if (ob.type === "tpose" && av.tPose) hit = true;
+          if (ob.type === "salute" && av.salute) hit = true;
+          if (ob.type === "balance" && av.balance) hit = true;
 
           if (hit) {
             ob.resolved = true;
+            const diff = Math.abs(ob.z - 0.80);
+            let grade = "GOOD!", pts = 40, color = "#38bdf8";
+            if (diff < 0.08) { grade = "PERFECT!"; pts = 100; color = "#fde047"; }
+            else if (diff < 0.16) { grade = "GREAT!"; pts = 70; color = "#4ade80"; }
+
             av.combo++;
-            av.score += 50 + av.combo * 5;
-            av.feedback = "PERFECT!";
-            av.feedbackColor = "#4ade80";
-            av.feedbackTimer = 28;
+            av.score += pts + Math.min(50, av.combo * 5);
+            av.feedback = `${grade} +${pts}`;
+            av.feedbackColor = color;
+            av.feedbackTimer = 30;
             stageProgress += 12 / numPlayers;
-            spawnBurst(b.cx, b.y - s * 0.8, CHAR_STYLES[selectedChars[ob.lane]].main, 16);
-            beep(587, 987, 0.12, "triangle", 0.12);
+            spawnBurst(b.cx, ty, color, diff < 0.08 ? 22 : 14);
+            beep(diff < 0.08 ? 784 : 587, diff < 0.08 ? 1175 : 880, 0.13, "triangle", 0.13);
             checkStageUp();
             updateHud();
             obstacles.splice(i, 1);
@@ -693,77 +734,57 @@
       }
     }
 
-    function drawObLabel(x, y, text, color, z) {
-      if (z < 0.25) return;
-      ctx.save();
-      ctx.shadowBlur = 0;
-      ctx.font = `900 ${Math.floor(10 + z * 12)}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, y);
-      ctx.restore();
-    }
-
     function checkStageUp() {
       if (stageProgress >= 100) {
-        stageProgress = 0;
-        stage++;
-        flashAlpha = 0.28;
+        stageProgress = 0; stage++; flashAlpha = 0.25;
         beep(523, 1046, 0.3, "triangle", 0.16);
       }
     }
 
-    // ============ FANCY AVATAR PER LANE ============
     function drawAvatar(av, idx) {
       const s = CHAR_STYLES[selectedChars[idx]];
       const faceImg = faceImages[idx];
+      const outfitImg = outfitImages[idx];
       const b = getLaneBounds(idx, 0.90);
-      const scaleFactor = Math.max(0.55, Math.min(1.0, (b.w / 220)));
+      const scaleFactor = Math.max(0.55, Math.min(1.0, (b.w / 215)));
 
-      const targetJump = av.jumping ? -Math.min(95, canvas.height * 0.15) : 0;
-      av.jumpOffset += (targetJump - av.jumpOffset) * 0.28;
       av.duckLerp += ((av.ducking ? 1 : 0) - av.duckLerp) * 0.28;
-
       const x = b.cx;
-      const bob = Math.sin(runCycle * 2.1 + idx * 1.4) * (av.jumping ? 2 : 5);
-      const baseY = canvas.height * 0.88 + av.jumpOffset + bob;
+      const bob = Math.sin(runCycle * 2.1 + idx * 1.4) * 5;
+      const baseY = canvas.height * 0.88 + bob;
 
       ctx.save();
       ctx.translate(x, baseY);
       ctx.scale(scaleFactor, scaleFactor);
 
-      // Ground Magic Ring
       ctx.save();
-      ctx.translate(0, -av.jumpOffset + 6);
-      ctx.scale(1, 0.32);
-      ctx.rotate(runCycle * 0.5);
-      ctx.strokeStyle = s.main;
-      ctx.lineWidth = 4;
+      ctx.translate(0, 6); ctx.scale(1, 0.32); ctx.rotate(runCycle * 0.5);
+      ctx.strokeStyle = s.main; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
-      const scaleY = 1 - av.duckLerp * 0.32;
+      const scaleY = 1 - av.duckLerp * 0.30;
       ctx.scale(1 + av.duckLerp * 0.08, scaleY);
+      if (av.balance) ctx.rotate(Math.sin(runCycle * 1.5) * 0.14);
 
       const swing = Math.sin(runCycle * 2.4 + idx);
       const wave = Math.sin(runCycle * 3.0 + idx) * 10;
 
-      // Flowing Cape
-      ctx.fillStyle = s.cape;
-      ctx.globalAlpha = 0.78;
-      ctx.beginPath();
-      ctx.moveTo(-18, -82);
-      ctx.quadraticCurveTo(-44 + wave, -42, -32 + wave, -6);
-      ctx.quadraticCurveTo(0, -16, 32 + wave, -6);
-      ctx.quadraticCurveTo(44 + wave, -42, 18, -82);
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
+      if (s.kind === "unicorn") {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath(); ctx.ellipse(-34, -74, 24, 14, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(34, -74, 24, 14, 0.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = s.cape; ctx.globalAlpha = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-18, -84); ctx.quadraticCurveTo(-46 + wave, -42, -34 + wave, -6);
+        ctx.quadraticCurveTo(0, -16, 34 + wave, -6); ctx.quadraticCurveTo(46 + wave, -42, 18, -84);
+        ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      }
 
-      // Articulated Legs & Boots
       [-1, 1].forEach(side => {
         const phase = side === -1 ? swing : -swing;
-        const lift = av.jumping ? -14 : Math.max(0, -phase * 12);
+        const lift = (av.balance && side === 1) ? 22 : Math.max(0, -phase * 12);
         const lx = side * 11, footX = lx + phase * 8, footY = 2 - lift;
         ctx.strokeStyle = "#ffe0bd"; ctx.lineWidth = 8; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(lx, -34); ctx.lineTo(lx + phase * 4, -16 - lift * 0.5); ctx.stroke();
@@ -771,72 +792,77 @@
         ctx.beginPath(); ctx.moveTo(lx + phase * 4, -16 - lift * 0.5); ctx.lineTo(footX, footY); ctx.stroke();
       });
 
-      // Layered Skirt & Bodice
-      const skGrad = ctx.createLinearGradient(0, -68, 0, -22);
-      skGrad.addColorStop(0, s.main); skGrad.addColorStop(1, s.sub);
-      ctx.fillStyle = skGrad;
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(-16, -66); ctx.quadraticCurveTo(-42, -32, -34, -22);
-      ctx.lineTo(34, -22); ctx.quadraticCurveTo(42, -32, 16, -66); ctx.closePath();
-      ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.moveTo(-17, -92); ctx.lineTo(17, -92); ctx.lineTo(36, -22); ctx.lineTo(-36, -22);
+      ctx.closePath();
+      if (outfitImg && outfitImg.complete) {
+        ctx.clip();
+        ctx.drawImage(outfitImg, -36, -92, 72, 72);
+      } else {
+        const skGrad = ctx.createLinearGradient(0, -92, 0, -22);
+        skGrad.addColorStop(0, s.main); skGrad.addColorStop(1, s.sub);
+        ctx.fillStyle = skGrad; ctx.fill();
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-17, -92); ctx.lineTo(17, -92); ctx.lineTo(36, -22); ctx.lineTo(-36, -22); ctx.closePath(); ctx.stroke();
 
-      ctx.fillStyle = s.main;
-      ctx.fillRect(-15, -90, 30, 26);
-      ctx.fillStyle = s.trim;
-      ctx.fillRect(-16, -68, 32, 5);
-
-      // Arms
       const up = av.handsUp;
-      const lX = av.clapping ? -6 : (av.shielding ? 10 : (up ? -34 : -26));
-      const lY = av.clapping ? -76 : (av.shielding ? -76 : (up ? -132 : -66 - swing * 6));
-      const rX = av.clapping ? 6 : (av.shielding ? -10 : (av.punchTimer > 0 ? 44 : (up ? 34 : 26)));
-      const rY = av.clapping ? -76 : (av.shielding ? -76 : (av.punchTimer > 0 ? -90 : (up ? -132 : -66 + swing * 6)));
+      const lX = av.clapping ? -6 : (av.shielding ? 10 : (av.tPose ? -54 : (av.lPunchTimer > 0 ? -48 : (up ? -34 : -26))));
+      const lY = av.clapping ? -76 : (av.shielding ? -76 : (av.tPose ? -86 : (av.lPunchTimer > 0 ? -92 : (up ? -132 : -66 - swing * 6))));
+      const rX = av.clapping ? 6 : (av.shielding ? -10 : (av.tPose ? 54 : (av.salute ? 18 : (av.rPunchTimer > 0 ? 48 : (up ? 34 : 26)))));
+      const rY = av.clapping ? -76 : (av.shielding ? -76 : (av.tPose ? -86 : (av.salute ? -130 : (av.rPunchTimer > 0 ? -92 : (up ? -132 : -66 + swing * 6)))));
       ctx.strokeStyle = "#ffe0bd"; ctx.lineWidth = 7; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-15, -84); ctx.lineTo(lX, lY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(15, -84); ctx.lineTo(rX, rY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-16, -86); ctx.lineTo(lX, lY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -86); ctx.lineTo(rX, rY); ctx.stroke();
 
-      // Back Hair
       ctx.fillStyle = s.hair1;
-      ctx.beginPath(); ctx.arc(0, -118, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -118, 29, 0, Math.PI * 2); ctx.fill();
 
-      // Face
       ctx.save();
       if (faceImg && faceImg.complete) {
-        ctx.beginPath(); ctx.arc(0, -116, 24, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
-        ctx.drawImage(faceImg, -24, -140, 48, 48);
+        ctx.beginPath(); ctx.arc(0, -116, 25, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+        ctx.drawImage(faceImg, -25, -141, 50, 50);
       } else {
-        ctx.fillStyle = "#ffe6cc";
-        ctx.beginPath(); ctx.arc(0, -116, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffe6cc"; ctx.beginPath(); ctx.arc(0, -116, 23, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = s.hair1;
         ctx.beginPath(); ctx.arc(-7, -116, 3, 0, Math.PI * 2); ctx.arc(7, -116, 3, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, -116, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -116, 25, 0, Math.PI * 2); ctx.stroke();
 
-      // Vector Tiara
-      ctx.fillStyle = s.trim;
-      ctx.beginPath();
-      ctx.moveTo(-14, -138); ctx.lineTo(-16, -150); ctx.lineTo(-6, -143); ctx.lineTo(0, -155);
-      ctx.lineTo(6, -143); ctx.lineTo(16, -150); ctx.lineTo(14, -138); ctx.closePath(); ctx.fill();
+      if (s.kind === "unicorn") {
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-7, -138); ctx.lineTo(0, -166); ctx.lineTo(7, -138); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = s.trim;
+        ctx.beginPath();
+        ctx.moveTo(-14, -138); ctx.lineTo(-16, -150); ctx.lineTo(-6, -143); ctx.lineTo(0, -156);
+        ctx.lineTo(6, -143); ctx.lineTo(16, -150); ctx.lineTo(14, -138); ctx.closePath(); ctx.fill();
+      }
 
-      // Action VFX
       if (av.shielding) {
         ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(0, -78, 64, 0, Math.PI * 2); ctx.stroke();
       }
-      if (av.punchTimer > 0) {
-        ctx.strokeStyle = s.trim; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(rX, rY, 14 + (14 - av.punchTimer) * 3, 0, Math.PI * 2); ctx.stroke();
-        av.punchTimer--;
+      if (av.lPunchTimer > 0) {
+        ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(lX, lY, 14 + (14 - av.lPunchTimer) * 3, 0, Math.PI * 2); ctx.stroke();
+        av.lPunchTimer--;
+      }
+      if (av.rPunchTimer > 0) {
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(rX, rY, 14 + (14 - av.rPunchTimer) * 3, 0, Math.PI * 2); ctx.stroke();
+        av.rPunchTimer--;
       }
 
-      // Per-player Feedback Popup
       if (av.feedbackTimer > 0) {
         ctx.fillStyle = av.feedbackColor;
         ctx.font = "900 18px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(av.feedback, 0, -172 - (28 - av.feedbackTimer) * 0.6);
+        ctx.fillText(av.feedback, 0, -176 - (30 - av.feedbackTimer) * 0.6);
         av.feedbackTimer--;
       }
 
@@ -847,16 +873,15 @@
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.x += pt.vx; pt.y += pt.vy; pt.life--;
-        ctx.globalAlpha = Math.max(0, pt.life / 40);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = Math.max(0, pt.life / 38);
+        ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
         if (pt.life <= 0) particles.splice(i, 1);
       }
     }
 
     async function init() {
-      statusEl.textContent = "Loading camera & pose tracking...";
+      statusEl.textContent = "Loading camera & party music...";
       if (audioCtx.state === "suspended") await audioCtx.resume();
       await enterFullscreenLandscape();
       initPlayers();
@@ -888,7 +913,7 @@
       if (!running) return;
       const now = performance.now();
       const spdMult = getSpeedMult();
-      roadOffset += 0.13 * spdMult;
+      roadOffset += 0.125 * spdMult;
       runCycle += 0.21 * spdMult;
 
       drawWorld();
@@ -911,19 +936,23 @@
             if (baselineY[idx] === null) baselineY[idx] = p.ny;
             if (Math.abs(p.ny - baselineY[idx]) < 0.06) baselineY[idx] = baselineY[idx] * 0.98 + p.ny * 0.02;
 
-            av.ducking = p.ny > baselineY[idx] + 0.075;
-            av.jumping = p.ny < baselineY[idx] - 0.055;
-
-            const lWrist = lm[15], rWrist = lm[16], nose = lm[0];
+            const lWrist = lm[15], rWrist = lm[16], lSh = lm[11], rSh = lm[12], nose = lm[0];
             const wristDist = Math.hypot(lWrist.x - rWrist.x, lWrist.y - rWrist.y);
+            const shoulderTilt = Math.abs(lSh.y - rSh.y);
+            const kneeDiff = (lm[25] && lm[26]) ? Math.abs(lm[25].y - lm[26].y) : 0;
+
+            av.ducking = p.ny > baselineY[idx] + 0.075;
             av.handsUp = (lWrist.y < nose.y - 0.05) && (rWrist.y < nose.y - 0.05);
             av.clapping = (wristDist < 0.12) && (lWrist.y < p.ny + 0.15);
             av.shielding = (wristDist < 0.16) && (Math.abs(lWrist.y - p.ny) < 0.12) && (Math.abs(rWrist.y - p.ny) < 0.12);
+            av.tPose = (wristDist > 0.42) && (Math.abs(lWrist.y - p.ny) < 0.12) && (Math.abs(rWrist.y - p.ny) < 0.12);
+            av.salute = (Math.hypot(lWrist.x - nose.x, lWrist.y - nose.y) < 0.16) || (Math.hypot(rWrist.x - nose.x, rWrist.y - nose.y) < 0.16);
+            av.balance = (kneeDiff > 0.07) || (shoulderTilt > 0.06);
 
             const lSpd = Math.hypot(lWrist.x - av.lwX, lWrist.y - av.lwY);
             const rSpd = Math.hypot(rWrist.x - av.rwX, rWrist.y - av.rwY);
-            av.punching = (lSpd > 0.065 || rSpd > 0.065);
-            if (av.punching) av.punchTimer = 14;
+            if (rSpd > 0.065) av.lPunchTimer = 14;
+            if (lSpd > 0.065) av.rPunchTimer = 14;
             av.lwX = lWrist.x; av.lwY = lWrist.y; av.rwX = rWrist.x; av.rwY = rWrist.y;
 
             camCtx.fillStyle = CHAR_STYLES[selectedChars[idx]].main;
@@ -933,7 +962,7 @@
       }
 
       spawnTimer++;
-      if (spawnTimer > Math.max(70, 120 - (stage - 1) * 10)) {
+      if (spawnTimer > Math.max(76, 128 - (stage - 1) * 10)) {
         spawnLaneObstacles();
         spawnTimer = 0;
       }
