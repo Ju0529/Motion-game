@@ -5,60 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>VOXEL RUN - 동작 인식 게임</title>
+  <title>STARLIGHT PRINCESS RUN</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #1ca3ec;
+      overflow: hidden; background: #ffd6ec;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     video { display: none; }
     canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* 상단 진행 바 HUD */
+    /* 상단 HUD */
     #hud {
       position: fixed; top: 10px; left: 16px; right: 16px; z-index: 15;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       pointer-events: none;
     }
     #progressWrap {
-      flex: 1; max-width: 520px; height: 22px; background: #333;
-      border: 3px solid #fff; border-radius: 999px; overflow: hidden;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      flex: 1; max-width: 440px; height: 20px; background: rgba(255, 255, 255, 0.78);
+      border: 3px solid #ff69b4; border-radius: 999px; overflow: hidden;
+      box-shadow: 0 3px 10px rgba(255, 105, 180, 0.35);
     }
     #progressBar {
       width: 0%; height: 100%;
-      background: linear-gradient(90deg, #4ade80, #22c55e);
-      transition: width 0.2s;
+      background: linear-gradient(90deg, #ff7eb9, #c084fc, #60a5fa, #fde047);
+      transition: width 0.15s;
     }
     .hudBadge {
-      background: rgba(0, 0, 0, 0.55); border: 2px solid #fff; color: #fff;
-      padding: 5px 12px; border-radius: 999px; font-weight: 900; font-size: 14px;
-      white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      background: rgba(255, 255, 255, 0.88); border: 3px solid #ff69b4;
+      color: #be185d; padding: 4px 12px; border-radius: 999px; font-weight: 900;
+      font-size: 13px; white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(255, 105, 180, 0.25);
     }
+    #stageEl { border-color: #a855f7; color: #7e22ce; }
     #fsBtn {
       pointer-events: auto; cursor: pointer;
-      background: #ff9f1c; color: #fff; border: 2px solid #fff;
-      padding: 6px 12px; border-radius: 999px; font-weight: 900; font-size: 13px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      background: linear-gradient(90deg, #ff69b4, #a855f7); color: #fff;
+      border: 3px solid #fff; padding: 5px 12px; border-radius: 999px;
+      font-weight: 900; font-size: 12px;
+      box-shadow: 0 3px 10px rgba(168, 85, 247, 0.4);
     }
 
-    /* 중앙 상단 액션 배지 (달리기/숙이기/점프/오른쪽/왼쪽/펀치) */
+    /* 중앙 상단 액션 배지 */
     #actionBadge {
-      display: none; position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
-      z-index: 16; padding: 10px 26px; border-radius: 16px;
-      border: 4px solid #fff; color: #fff; font-size: clamp(20px, 4vw, 32px);
-      font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,0.35);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      display: none; position: fixed; top: 50px; left: 50%; transform: translateX(-50%);
+      z-index: 16; padding: 8px 26px; border-radius: 999px;
+      border: 4px solid #fff; color: #fff; font-size: clamp(20px, 3.8vw, 30px);
+      font-weight: 900; letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.28);
+      box-shadow: 0 6px 18px rgba(255, 105, 180, 0.45);
       pointer-events: none; white-space: nowrap;
     }
 
-    /* 미니 카메라 미리보기 (우하단) */
+    /* 콤보 배지 */
+    #comboPop {
+      display: none; position: fixed; top: 102px; left: 50%; transform: translateX(-50%);
+      z-index: 16; color: #db2777; background: rgba(255,255,255,0.9);
+      padding: 4px 14px; border-radius: 999px; border: 2px solid #fbcfe8;
+      font-size: 18px; font-weight: 900; pointer-events: none;
+    }
+
+    /* 미니 카메라 미리보기 */
     #camPreview {
       position: fixed; bottom: 10px; right: 12px; z-index: 14;
-      width: 140px; height: 90px; border: 3px solid #fff; border-radius: 12px;
-      overflow: hidden; background: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      width: 136px; height: 86px; border: 3px solid #fff; border-radius: 14px;
+      overflow: hidden; background: #fff;
+      box-shadow: 0 4px 14px rgba(255, 105, 180, 0.45);
       display: none;
     }
     #camCanvas { width: 100%; height: 100%; display: block; }
@@ -67,58 +80,65 @@
     #overlay {
       position: fixed; inset: 0; z-index: 30;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: linear-gradient(180deg, #38bdf8 0%, #60a5fa 55%, #4ade80 55%, #22c55e 100%);
+      background: linear-gradient(180deg, #ff9ed2 0%, #f3d1ff 48%, #a5f3fc 100%);
       text-align: center; padding: 20px;
     }
     .logo {
-      font-size: clamp(32px, 7vw, 58px); font-weight: 900; color: #ffd400;
-      -webkit-text-stroke: 2px #1d4ed8;
-      text-shadow: 0 6px 0 #1e3a8a;
-      margin-bottom: 10px; letter-spacing: 2px;
+      font-size: clamp(28px, 6vw, 52px); font-weight: 900; color: #fff;
+      -webkit-text-stroke: 2px #db2777;
+      text-shadow: 0 5px 0 #be185d, 0 10px 24px rgba(255,105,180,0.45);
+      margin-bottom: 10px; letter-spacing: 1px;
     }
     .desc {
-      background: rgba(255,255,255,0.92); color: #1e293b; font-weight: 800;
-      padding: 10px 18px; border-radius: 14px; font-size: 14px; line-height: 1.5;
-      margin-bottom: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      background: rgba(255,255,255,0.92); border: 3px solid #fbcfe8;
+      color: #831843; font-weight: 800; padding: 12px 20px; border-radius: 18px;
+      font-size: 14px; line-height: 1.6; margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(219, 39, 119, 0.16);
     }
     .pSelect { display: flex; gap: 10px; margin-bottom: 18px; }
     .pBtn {
-      padding: 10px 18px; border-radius: 12px; border: 3px solid #fff;
-      background: #1d4ed8; color: #fff; font-weight: 900; font-size: 16px; cursor: pointer;
+      padding: 10px 18px; border-radius: 14px; border: 3px solid #fff;
+      background: #c084fc; color: #fff; font-weight: 900; font-size: 15px;
+      cursor: pointer; box-shadow: 0 3px 0 #9333ea;
     }
-    .pBtn.active { background: #ff595e; box-shadow: 0 0 0 3px #ffd400; }
+    .pBtn.active {
+      background: #ff4d94; box-shadow: 0 0 0 3px #fde047, 0 3px 0 #be185d;
+    }
     #startBtn {
-      padding: 16px 42px; font-size: 22px; font-weight: 900;
+      padding: 16px 42px; font-size: 21px; font-weight: 900;
       border: 4px solid #fff; border-radius: 999px;
-      background: linear-gradient(180deg, #ff6b6b, #ef4444); color: #fff;
-      cursor: pointer; box-shadow: 0 6px 0 #991b1b;
+      background: linear-gradient(90deg, #ff4d94, #a855f7, #38bdf8); color: #fff;
+      cursor: pointer; box-shadow: 0 6px 0 #9333ea, 0 10px 24px rgba(255, 77, 148, 0.45);
     }
-    #status { margin-top: 12px; font-weight: 900; color: #1e3a8a; font-size: 14px; }
+    #status { margin-top: 12px; font-weight: 800; color: #7e22ce; font-size: 14px; }
   </style>
 </head>
 <body>
   <div id="hud">
+    <div class="hudBadge" id="stageEl">STAGE 1 ✨</div>
     <div id="progressWrap"><div id="progressBar"></div></div>
-    <div class="hudBadge" id="scoreEl">SCORE 0</div>
-    <div class="hudBadge" id="hpEl">❤️❤️❤️</div>
+    <div class="hudBadge" id="scoreEl">⭐ 0</div>
+    <div class="hudBadge" id="hpEl">💖💖💖</div>
     <button id="fsBtn">전체화면</button>
   </div>
 
-  <div id="actionBadge">🏃 달려요!</div>
+  <div id="actionBadge">👸 달려요!</div>
+  <div id="comboPop"></div>
   <div id="camPreview"><canvas id="camCanvas"></canvas></div>
 
   <div id="overlay">
-    <div class="logo">VOXEL RUN</div>
+    <div class="logo">👑 STARLIGHT RUN ✨</div>
     <div class="desc">
-      휴대폰을 <b>가로</b>로 놓고 2~3m 뒤에 서세요.<br>
-      ⬇️ <b>숙이기</b>(UFO 회피) · ⬆️ <b>점프</b>(상자 넘기) · ⬅️➡️ <b>좌우 이동</b>(장애물) · 👊 <b>펀치</b>(악당 처치!)
+      휴대폰을 <b>가로</b>로 두고 2~3m 뒤에 서세요.<br>
+      ⬇️ <b>숙이기</b>(먹구름 피하기) · ⬆️ <b>점프</b>(수정 허들) · ⬅️➡️ <b>좌우 이동</b>(젤리 벽) · 👊 <b>펀치</b>(악당 처치!)<br>
+      <span style="color:#db2777;">단계가 올라갈수록 더 빨라지고 별이 팡팡 터져요!</span>
     </div>
     <div class="pSelect">
       <button class="pBtn active" data-n="2">2인용</button>
       <button class="pBtn" data-n="3">3인용</button>
       <button class="pBtn" data-n="4">4인용</button>
     </div>
-    <button id="startBtn">전체화면으로 시작하기!</button>
+    <button id="startBtn">💖 마법 모험 시작하기!</button>
     <div id="status"></div>
   </div>
 
@@ -139,28 +159,48 @@
     const fsBtn = document.getElementById("fsBtn");
     const statusEl = document.getElementById("status");
     const scoreEl = document.getElementById("scoreEl");
+    const stageEl = document.getElementById("stageEl");
     const hpEl = document.getElementById("hpEl");
     const progressBar = document.getElementById("progressBar");
     const actionBadge = document.getElementById("actionBadge");
+    const comboPop = document.getElementById("comboPop");
 
     let numPlayers = 2;
     let poseLandmarker = null;
     let running = false;
     let lastVideoTime = -1;
 
+    let stage = 1;
     let score = 0;
+    let combo = 0;
     let hp = 3;
-    let levelProgress = 0; // 0 ~ 100
+    let levelProgress = 0;
     let roadOffset = 0;
     let spawnTimer = 0;
+    let shake = 0;
+    let flashAlpha = 0;
+
     let obstacles = [];
+    let particles = [];
+    let trees = [];
+    let clouds = [];
     let players = [];
     let baselineY = [];
-    let rainbowMode = 0;
 
-    // 효과음 (Web Audio API)
+    // 파스텔 마법 왕국 스테이지별 테마
+    const THEMES = [
+      { sky1: "#ff9ed2", sky2: "#ffe4f2", grass: "#86efac", road1: "#fff0f7", road2: "#fbcfe8", stripe: "#ff69b4", tree: "#ff85c0" },
+      { sky1: "#7dd3fc", sky2: "#e0f2fe", grass: "#a7f3d0", road1: "#f0f9ff", road2: "#bae6fd", stripe: "#38bdf8", tree: "#67e8f9" },
+      { sky1: "#d8b4fe", sky2: "#f5d0fe", grass: "#bbf7d0", road1: "#faf5ff", road2: "#e9d5ff", stripe: "#a855f7", tree: "#f0abfc" },
+      { sky1: "#fde047", sky2: "#fef9c3", grass: "#86efac", road1: "#fffbeb", road2: "#fde68a", stripe: "#f59e0b", tree: "#fda4af" }
+    ];
+
+    function getTheme() { return THEMES[(stage - 1) % THEMES.length]; }
+    function getSpeedMult() { return 1 + (stage - 1) * 0.18; }
+
+    // 귀엽고 경쾌한 효과음
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function beep(f1, f2, dur, type = "triangle", vol = 0.14) {
+    function beep(f1, f2, dur, type = "sine", vol = 0.14) {
       if (audioCtx.state === "suspended") audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -173,7 +213,6 @@
       osc.start(); osc.stop(audioCtx.currentTime + dur);
     }
 
-    // 전체화면 + 가로 고정 시도
     async function enterFullscreenLandscape() {
       const el = document.documentElement;
       try {
@@ -197,6 +236,26 @@
       });
     });
 
+    function initDecor() {
+      trees = [];
+      for (let i = 0; i < 14; i++) {
+        trees.push({
+          side: i % 2 === 0 ? -1 : 1,
+          z: Math.random(),
+          size: 0.85 + Math.random() * 0.45
+        });
+      }
+      clouds = [];
+      for (let i = 0; i < 5; i++) {
+        clouds.push({
+          x: Math.random(),
+          y: 0.1 + Math.random() * 0.22,
+          spd: 0.0004 + Math.random() * 0.0005,
+          scale: 0.7 + Math.random() * 0.6
+        });
+      }
+    }
+
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -205,6 +264,7 @@
     }
     window.addEventListener("resize", resize);
     resize();
+    initDecor();
 
     function showBadge(text, bg) {
       actionBadge.textContent = text;
@@ -212,104 +272,186 @@
       actionBadge.style.display = "block";
     }
 
-    function updateHud() {
-      scoreEl.textContent = `SCORE ${score}`;
-      hpEl.textContent = hp > 0 ? "❤️".repeat(hp) : "💀";
-      progressBar.style.width = `${Math.min(100, levelProgress)}%`;
+    function spawnSparkles(x, y, emojis = ["💖", "⭐", "✨", "🌸"], count = 14) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 3 + Math.random() * 8;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 1.5,
+          life: 32 + Math.random() * 18,
+          size: 18 + Math.random() * 14,
+          emoji: emojis[Math.floor(Math.random() * emojis.length)]
+        });
+      }
     }
 
-    // 원근 3D 도로 그리기 (복셀/마인크래프트 느낌)
+    function updateHud() {
+      stageEl.textContent = `STAGE ${stage} ✨`;
+      scoreEl.textContent = `⭐ ${score}`;
+      hpEl.textContent = hp > 0 ? "💖".repeat(hp) : "💔";
+      progressBar.style.width = `${Math.min(100, levelProgress)}%`;
+      if (combo >= 2) {
+        comboPop.textContent = `${combo} 콤보! 대단해! 💖`;
+        comboPop.style.display = "block";
+      } else {
+        comboPop.style.display = "none";
+      }
+    }
+
+    function drawCastle(w, horizonY) {
+      const cx = w / 2;
+      ctx.save();
+      // 성 본체
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillRect(cx - 56, horizonY - 68, 112, 68);
+      // 중앙 탑
+      ctx.fillRect(cx - 22, horizonY - 120, 44, 56);
+      // 양쪽 작은 탑
+      ctx.fillRect(cx - 68, horizonY - 96, 26, 96);
+      ctx.fillRect(cx + 42, horizonY - 96, 26, 96);
+
+      // 핑크 지붕
+      ctx.fillStyle = "#ff69b4";
+      [[cx, horizonY - 156, 28], [cx - 55, horizonY - 124, 18], [cx + 55, horizonY - 124, 18]].forEach(([tx, ty, tw]) => {
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - tw, ty + 36);
+        ctx.lineTo(tx + tw, ty + 36);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 하트 문
+      ctx.fillStyle = "#f472b6";
+      ctx.beginPath();
+      ctx.arc(cx, horizonY - 22, 16, Math.PI, 0);
+      ctx.lineTo(cx + 16, horizonY);
+      ctx.lineTo(cx - 16, horizonY);
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawWorld() {
       const w = canvas.width;
       const h = canvas.height;
       const horizonY = h * 0.44;
+      const theme = getTheme();
+      const spdMult = getSpeedMult();
 
-      // 하늘 그라데이션 (낮 -> 노을 느낌 살짝)
+      // 1. 파스텔 하늘
       const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-      sky.addColorStop(0, "#1d9bf0");
-      sky.addColorStop(1, "#7dd3fc");
+      sky.addColorStop(0, theme.sky1);
+      sky.addColorStop(1, theme.sky2);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, horizonY);
 
-      // 블록 구름
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
-      const cloudShift = (roadOffset * 18) % (w + 200);
-      for (let i = 0; i < 4; i++) {
-        const cx = ((i * 340 + cloudShift) % (w + 200)) - 100;
-        const cy = 40 + (i % 2) * 35;
-        ctx.fillRect(cx, cy, 90, 26);
-        ctx.fillRect(cx + 18, cy - 16, 54, 18);
-      }
+      // 2. 반짝이는 둥근 구름
+      clouds.forEach(c => {
+        c.x += c.spd * spdMult;
+        if (c.x > 1.15) c.x = -0.15;
+        const cx = c.x * w;
+        const cy = c.y * h;
+        const s = 34 * c.scale;
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, s, 0, Math.PI * 2);
+        ctx.arc(cx + s * 0.85, cy + 4, s * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx - s * 0.85, cy + 4, s * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      });
 
-      // 초원 바닥
-      ctx.fillStyle = "#52b73b";
+      // 3. 멀리 보이는 마법의 성
+      drawCastle(w, horizonY);
+
+      // 4. 연두색 꽃 초원
+      ctx.fillStyle = theme.grass;
       ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      // 원근감 있는 도로 사다리꼴
-      const topHalf = w * 0.08;
-      const botHalf = w * 0.46;
+      // 5. 원근감 있는 파스텔 무지개 도로
+      const topHalf = w * 0.065;
+      const botHalf = w * 0.48;
+      const roadGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      roadGrad.addColorStop(0, theme.road1);
+      roadGrad.addColorStop(1, theme.road2);
       ctx.beginPath();
       ctx.moveTo(w / 2 - topHalf, horizonY);
       ctx.lineTo(w / 2 + topHalf, horizonY);
       ctx.lineTo(w / 2 + botHalf, h);
       ctx.lineTo(w / 2 - botHalf, h);
       ctx.closePath();
-      ctx.fillStyle = "#d99b43";
+      ctx.fillStyle = roadGrad;
       ctx.fill();
 
-      // 도로 타일 가로선 (달리는 속도감)
-      ctx.strokeStyle = "rgba(161, 98, 7, 0.45)";
-      ctx.lineWidth = 3;
-      const rows = 10;
+      // 도로 양옆 테두리 + 중앙 점선
+      ctx.strokeStyle = theme.stripe;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - topHalf, horizonY);
+      ctx.lineTo(w / 2 - botHalf, h);
+      ctx.moveTo(w / 2 + topHalf, horizonY);
+      ctx.lineTo(w / 2 + botHalf, h);
+      ctx.stroke();
+
+      // 가로 리본 줄 (빠르게 다가오는 속도감!)
+      const rows = 12;
       for (let i = 0; i < rows; i++) {
         const t = ((i + (roadOffset % 1)) / rows);
-        const p = t * t; // 원근 가속
+        const p = Math.pow(t, 2.2);
         const y = horizonY + p * (h - horizonY);
         const half = topHalf + p * (botHalf - topHalf);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 2 + p * 6;
         ctx.beginPath();
         ctx.moveTo(w / 2 - half, y);
         ctx.lineTo(w / 2 + half, y);
         ctx.stroke();
-
-        // 양옆 나무 울타리 / 블록 나무
-        const treeSize = 14 + p * 54;
-        ctx.fillStyle = "#7c4a1d";
-        ctx.fillRect(w / 2 - half - treeSize * 0.9, y - treeSize, treeSize * 0.35, treeSize);
-        ctx.fillRect(w / 2 + half + treeSize * 0.55, y - treeSize, treeSize * 0.35, treeSize);
-        ctx.fillStyle = "#2f9e44";
-        ctx.fillRect(w / 2 - half - treeSize * 1.35, y - treeSize * 1.85, treeSize * 1.25, treeSize * 1.0);
-        ctx.fillRect(w / 2 + half + treeSize * 0.1, y - treeSize * 1.85, treeSize * 1.25, treeSize * 1.0);
       }
 
-      // 무지개 아치 (레벨 클리어!)
-      if (rainbowMode > 0) {
-        const colors = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7"];
-        colors.forEach((c, idx) => {
-          ctx.beginPath();
-          ctx.arc(w / 2, horizonY + 80, 120 + idx * 14, Math.PI, 0);
-          ctx.strokeStyle = c;
-          ctx.lineWidth = 14;
-          ctx.stroke();
-        });
-        rainbowMode--;
-      }
+      // 6. 양옆으로 스쳐 지나가는 벚꽃 나무
+      trees.forEach(tr => {
+        tr.z += 0.013 * spdMult;
+        if (tr.z > 1) tr.z = 0.02;
+        const p = Math.pow(tr.z, 2.2);
+        const half = topHalf + p * (botHalf - topHalf);
+        const rad = (14 + p * 46) * tr.size;
+        const tx = tr.side === -1 ? (w / 2 - half - rad * 1.1) : (w / 2 + half + rad * 1.1);
+        const ty = horizonY + p * (h - horizonY);
+
+        // 나무 기둥
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(tx - rad * 0.22, ty - rad * 0.9, rad * 0.44, rad * 0.9);
+        // 벚꽃 잎
+        ctx.fillStyle = theme.tree;
+        ctx.beginPath();
+        ctx.arc(tx, ty - rad * 1.25, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        ctx.beginPath();
+        ctx.arc(tx - rad * 0.28, ty - rad * 1.5, rad * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
 
     function spawnObstacle() {
+      const spdMult = getSpeedMult();
+      const baseSpd = 0.0135 * spdMult;
       const r = Math.random();
+
       if (r < 0.25) {
-        obstacles.push({ type: "ufo", z: 0.02, speed: 0.011 });
-        showBadge("⬇️ 숙여!", "#8b5cf6");
+        obstacles.push({ type: "cloud", z: 0.04, speed: baseSpd });
+        showBadge("⬇️ 공주님 숙여요!", "linear-gradient(90deg, #a855f7, #ec4899)");
       } else if (r < 0.50) {
-        obstacles.push({ type: "box", z: 0.02, speed: 0.012 });
-        showBadge("⬆️ 점프!", "#f59e0b");
-      } else if (r < 0.75) {
-        const side = Math.random() < 0.5 ? -1 : 1; // -1 왼쪽에서 옴(오른쪽으로 피하기), 1 오른쪽에서 옴
-        obstacles.push({ type: "block", side, z: 0.02, speed: 0.012 });
-        showBadge(side === -1 ? "➡️ 오른쪽으로!" : "⬅️ 왼쪽으로!", "#0ea5e9");
+        obstacles.push({ type: "hurdle", z: 0.04, speed: baseSpd * 1.04 });
+        showBadge("⬆️  폴짝 점프!", "linear-gradient(90deg, #f59e0b, #fb7185)");
+      } else if (r < 0.74) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        obstacles.push({ type: "jelly", side, z: 0.04, speed: baseSpd * 1.06 });
+        showBadge(side === -1 ? "➡️ 오른쪽으로 쏙!" : "⬅️ 왼쪽으로 쏙!", "linear-gradient(90deg, #38bdf8, #818cf8)");
       } else {
-        obstacles.push({ type: "alien", z: 0.02, speed: 0.010, xOff: (Math.random() - 0.5) * 0.5 });
-        showBadge("👊 펀치로 처치!", "#ec4899");
+        obstacles.push({ type: "villain", z: 0.04, speed: baseSpd * 0.95, xOff: (Math.random() - 0.5) * 0.55 });
+        showBadge("👊 펀치로 물리쳐요!", "linear-gradient(90deg, #ff4d94, #f59e0b)");
       }
     }
 
@@ -321,81 +463,94 @@
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const ob = obstacles[i];
         ob.z += ob.speed;
-        const p = ob.z * ob.z; // 원근 크기/위치
+        const p = Math.pow(ob.z, 2.1);
         const y = horizonY + p * (h - horizonY);
-        const s = 26 + p * 170;
+        const s = 26 + p * 185;
 
-        if (ob.type === "ufo") {
-          // 하늘에서 다가오는 UFO (숙이기!)
-          const ufoY = horizonY - 20 + p * (h * 0.14);
-          ctx.fillStyle = "#3b82f6";
-          ctx.fillRect(w / 2 - s * 0.85, ufoY, s * 1.7, s * 0.38);
-          ctx.fillStyle = "#60a5fa";
-          ctx.fillRect(w / 2 - s * 0.45, ufoY - s * 0.32, s * 0.9, s * 0.35);
-          ctx.fillStyle = "#fde047";
-          ctx.fillRect(w / 2 - s * 0.6, ufoY + s * 0.38, s * 1.2, s * 0.12);
-        } else if (ob.type === "box") {
-          // 도로 전체 나무 상자 (점프!)
-          ctx.fillStyle = "#b45309";
-          ctx.fillRect(w / 2 - s * 1.4, y - s * 0.65, s * 2.8, s * 0.65);
-          ctx.strokeStyle = "#fde68a";
+        if (ob.type === "cloud") {
+          // 상단 먹구름 장벽 (숙이기!)
+          const cy = horizonY - 12 + p * (h * 0.16);
+          ctx.fillStyle = "#6b21a8";
+          ctx.fillRect(w / 2 - s * 1.9, cy, s * 3.8, Math.max(18, s * 0.34));
+          ctx.font = `${Math.floor(s * 0.42)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("☁️ ⚡ ☁️", w / 2, cy + s * 0.16);
+        } else if (ob.type === "hurdle") {
+          // 반짝이는 수정 허들 (점프!)
+          ctx.fillStyle = "rgba(255, 215, 0, 0.9)";
+          ctx.fillRect(w / 2 - s * 1.5, y - s * 0.4, s * 3.0, s * 0.4);
+          ctx.strokeStyle = "#fff";
           ctx.lineWidth = 4;
-          ctx.strokeRect(w / 2 - s * 1.4, y - s * 0.65, s * 2.8, s * 0.65);
-        } else if (ob.type === "block") {
-          // 한쪽 블록 장애물 (좌우 이동!)
-          const bx = w / 2 + ob.side * s * 0.65;
-          ctx.fillStyle = "#ef4444";
-          ctx.fillRect(bx - s * 0.5, y - s * 0.9, s, s * 0.9);
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(bx - s * 0.25, y - s * 0.65, s * 0.15, s * 0.15);
-          ctx.fillRect(bx + s * 0.1, y - s * 0.65, s * 0.15, s * 0.15);
-        } else if (ob.type === "alien") {
-          // 악당/외계인 (펀치!)
-          const ax = w / 2 + ob.xOff * s * 1.5;
-          ctx.fillStyle = "#22c55e";
-          ctx.fillRect(ax - s * 0.45, y - s * 1.0, s * 0.9, s * 0.9);
-          ctx.fillStyle = "#000";
-          ctx.fillRect(ax - s * 0.25, y - s * 0.72, s * 0.18, s * 0.18);
-          ctx.fillRect(ax + s * 0.08, y - s * 0.72, s * 0.18, s * 0.18);
+          ctx.strokeRect(w / 2 - s * 1.5, y - s * 0.4, s * 3.0, s * 0.4);
+          ctx.font = `${Math.floor(s * 0.35)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("💎 💎 💎", w / 2, y - s * 0.12);
+        } else if (ob.type === "jelly") {
+          // 귀여운 젤리 벽 (좌우 이동!)
+          const bx = w / 2 + ob.side * s * 0.72;
+          ctx.fillStyle = "rgba(192, 132, 252, 0.88)";
+          ctx.fillRect(bx - s * 0.5, y - s * 1.0, s, s);
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(bx - s * 0.5, y - s * 1.0, s, s);
+          ctx.font = `${Math.floor(s * 0.5)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("🎀", bx, y - s * 0.35);
+        } else if (ob.type === "villain") {
+          // 악당 (펀치로 처치!)
+          const ax = w / 2 + ob.xOff * s * 1.4;
+          const ay = y - s * 0.55;
+          ctx.fillStyle = "#fce7f3";
+          ctx.beginPath();
+          ctx.arc(ax, ay, s * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ff4d94";
+          ctx.lineWidth = 5;
+          ctx.stroke();
 
-          // 펀치로 처치!
+          ctx.font = `${Math.floor(s * 0.58)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("👾", ax, ay);
+
           const punched = players.some(pl => pl.punching);
-          if (ob.z > 0.55 && punched) {
-            score += 50;
-            levelProgress += 12;
-            beep(520, 980, 0.15, "triangle", 0.16);
-            showBadge("💥 멋져요! +50", "#10b981");
+          if (ob.z > 0.46 && punched) {
+            combo++;
+            score += 50 + combo * 10;
+            levelProgress += 14;
+            shake = 12;
+            flashAlpha = 0.22;
+            spawnSparkles(ax, ay, ["💖", "⭐", "✨", "🌸"], 18);
+            beep(660, 1240, 0.14, "sine", 0.15);
+            showBadge("💖 팡! 물리쳤어요!", "linear-gradient(90deg, #ff4d94, #fbbf24)");
+            checkStageUp();
             updateHud();
             obstacles.splice(i, 1);
             continue;
           }
         }
 
-        // 충돌/통과 판정
+        // 통과/피격 판정
         if (ob.z >= 0.98) {
           let success = true;
           if (players.length > 0) {
-            if (ob.type === "ufo") success = players.some(pl => pl.ducking);
-            if (ob.type === "box") success = players.some(pl => pl.jumping);
-            if (ob.type === "block") success = players.some(pl => ob.side === -1 ? pl.nx > 0.48 : pl.nx < 0.52);
-            if (ob.type === "alien") success = false;
+            if (ob.type === "cloud") success = players.some(pl => pl.ducking);
+            if (ob.type === "hurdle") success = players.some(pl => pl.jumping);
+            if (ob.type === "jelly") success = players.some(pl => ob.side === -1 ? pl.nx > 0.48 : pl.nx < 0.52);
+            if (ob.type === "villain") success = false;
           }
           if (success) {
-            score += 20;
-            levelProgress += 10;
-            beep(440, 660, 0.12);
+            combo++;
+            score += 25;
+            levelProgress += 12;
+            beep(523, 784, 0.1);
+            checkStageUp();
           } else {
+            combo = 0;
             hp = Math.max(1, hp - 1);
-            beep(180, 80, 0.2, "sawtooth", 0.12);
-          }
-
-          if (levelProgress >= 100) {
-            levelProgress = 0;
-            rainbowMode = 150;
-            hp = 3;
-            score += 100;
-            showBadge("🎉 미션 성공! 👏 박수!", "#ec4899");
-            beep(523, 1046, 0.35);
+            shake = 8;
+            beep(220, 120, 0.18, "triangle", 0.12);
           }
           updateHud();
           obstacles.splice(i, 1);
@@ -403,8 +558,38 @@
       }
     }
 
+    function checkStageUp() {
+      if (levelProgress >= 100) {
+        levelProgress = 0;
+        stage++;
+        hp = 3;
+        score += 150;
+        flashAlpha = 0.35;
+        spawnSparkles(canvas.width / 2, canvas.height / 2, ["👑", "💖", "🎉", "⭐", "🌸"], 28);
+        showBadge(`🎉 STAGE ${stage}! 속도 UP!`, "linear-gradient(90deg, #ec4899, #8b5cf6)");
+        beep(523, 1046, 0.32, "sine", 0.16);
+      }
+    }
+
+    function drawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.12;
+        pt.life--;
+        ctx.globalAlpha = Math.max(0, pt.life / 48);
+        ctx.font = `${pt.size}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pt.emoji, pt.x, pt.y);
+        ctx.globalAlpha = 1;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
     async function init() {
-      statusEl.textContent = "AI 포즈 인식 모델 불러오는 중...";
+      statusEl.textContent = "마법 카메라를 준비 중이에요...";
       await enterFullscreenLandscape();
 
       const vision = await FilesetResolver.forVisionTasks(
@@ -428,7 +613,7 @@
 
       overlay.style.display = "none";
       camPreview.style.display = "block";
-      showBadge("🏃 달려요!", "#22c55e");
+      showBadge("👸 달려요!", "linear-gradient(90deg, #ff69b4, #a855f7)");
       running = true;
       requestAnimationFrame(loop);
     }
@@ -436,12 +621,19 @@
     function loop() {
       if (!running) return;
       const now = performance.now();
-      roadOffset += 0.06;
+      const spdMult = getSpeedMult();
+      roadOffset += 0.092 * spdMult;
 
-      // 배경 도로 + 장애물 그리기
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.85;
+        if (shake < 0.5) shake = 0;
+      }
+
       drawWorld();
 
-      // 미니 카메라 화면 + 포즈 인식
+      // 미니 카메라 + 포즈 인식
       camCtx.save();
       camCtx.scale(-1, 1);
       camCtx.drawImage(video, -camCanvas.width, 0, camCanvas.width, camCanvas.height);
@@ -452,26 +644,25 @@
         const result = poseLandmarker.detectForVideo(video, now);
         if (result.landmarks && result.landmarks.length > 0) {
           players = result.landmarks.map((lm, idx) => {
-            const nx = 1 - (lm[11].x + lm[12].x) / 2; // 거울 반전된 X (0~1)
-            const ny = (lm[11].y + lm[12].y) / 2;     // 어깨 Y (0~1)
+            const nx = 1 - (lm[11].x + lm[12].x) / 2;
+            const ny = (lm[11].y + lm[12].y) / 2;
             if (!baselineY[idx]) baselineY[idx] = ny;
             if (Math.abs(ny - baselineY[idx]) < 0.06) {
               baselineY[idx] = baselineY[idx] * 0.98 + ny * 0.02;
             }
-            const ducking = ny > baselineY[idx] + 0.08;
-            const jumping = ny < baselineY[idx] - 0.06 || lm[15].y < lm[0].y || lm[16].y < lm[0].y;
+            const ducking = ny > baselineY[idx] + 0.075;
+            const jumping = ny < baselineY[idx] - 0.055 || lm[15].y < lm[0].y || lm[16].y < lm[0].y;
             const prev = players[idx];
             let punching = false;
             if (prev) {
               const lSpd = Math.hypot(lm[15].x - prev.lwX, lm[15].y - prev.lwY);
               const rSpd = Math.hypot(lm[16].x - prev.rwX, lm[16].y - prev.rwY);
-              if (lSpd > 0.07 || rSpd > 0.07) punching = true;
+              if (lSpd > 0.065 || rSpd > 0.065) punching = true;
             }
-            // 미니 카메라에 빨간 점 표시
-            camCtx.fillStyle = "#ff2a85";
-            camCtx.beginPath();
-            camCtx.arc(nx * camCanvas.width, ny * camCanvas.height, 6, 0, Math.PI * 2);
-            camCtx.fill();
+            // 미니 카메라에 공주님 왕관/하트 표시
+            camCtx.font = "16px sans-serif";
+            camCtx.textAlign = "center";
+            camCtx.fillText(punching ? "⭐" : "👑", nx * camCanvas.width, ny * camCanvas.height);
 
             return { nx, ny, ducking, jumping, punching, lwX: lm[15].x, lwY: lm[15].y, rwX: lm[16].x, rwY: lm[16].y };
           });
@@ -479,12 +670,22 @@
       }
 
       spawnTimer++;
-      if (spawnTimer > 125) {
+      const spawnInterval = Math.max(52, 96 - (stage - 1) * 10);
+      if (spawnTimer > spawnInterval) {
         spawnObstacle();
         spawnTimer = 0;
       }
 
       drawObstacles();
+      drawParticles();
+
+      if (flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 240, 248, ${flashAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        flashAlpha -= 0.03;
+      }
+
+      ctx.restore();
       requestAnimationFrame(loop);
     }
 
