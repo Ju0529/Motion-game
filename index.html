@@ -400,7 +400,8 @@
     let obstacles = [], particles = [], skyline = [], arches = [], avatars = [], baselineY = [];
 
     function getTheme() { return THEMES[selectedTheme]; }
-    function getSpeedMult() { return 1 + (stage - 1) * 0.18; }
+    // Starts at previous Stage 5 speed (1.72x)
+    function getSpeedMult() { return 1.72 + (stage - 1) * 0.18; }
 
     function initPlayers() {
       avatars = []; baselineY = [];
@@ -492,7 +493,8 @@
         if (bgmStep % 16 === 14) playBoing(t);
         bgmStep++;
       }
-      const bpm = Math.min(185, 138 + (stage - 1) * 8);
+      // Starts at previous Stage 5 BPM (170)
+      const bpm = Math.min(210, 170 + (stage - 1) * 8);
       setTimeout(scheduleBgm, (60 / bpm / 2) * 1000);
     }
 
@@ -962,7 +964,8 @@
       }
 
       spawnTimer++;
-      if (spawnTimer > Math.max(76, 128 - (stage - 1) * 10)) {
+      // Starts at previous Stage 5 spawn interval (88)
+      if (spawnTimer > Math.max(48, 88 - (stage - 1) * 10)) {
         spawnLaneObstacles();
         spawnTimer = 0;
       }
