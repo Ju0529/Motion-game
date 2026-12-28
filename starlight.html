@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>STARLIGHT STAGE - 2~4P Party</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070312; color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    video { display: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Top HUD (Glassmorphism) */
+    #hud {
+      position: fixed; top: 10px; left: 14px; right: 14px; z-index: 15;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hudGroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hudBadge {
+      background: rgba(15, 10, 32, 0.55); border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff; padding: 5px 12px; border-radius: 999px; font-weight: 800;
+      font-size: 12px; white-space: nowrap; backdrop-filter: blur(12px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .pScore { border-width: 1.5px; }
+    #progressWrap {
+      width: 130px; height: 10px; background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.35);
+      backdrop-filter: blur(8px);
+    }
+    #progressBar {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #ff4d94, #fde047, #38bdf8);
+      transition: width 0.2s;
+    }
+    .hudBtn {
+      pointer-events: auto; cursor: pointer;
+      background: rgba(255, 255, 255, 0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.45); padding: 5px 12px; border-radius: 999px;
+      font-weight: 800; font-size: 11px; backdrop-filter: blur(12px);
+    }
+
+    #camPreview {
+      position: fixed; bottom: 10px; right: 12px; z-index: 14;
+      width: 122px; height: 76px; border: 1.5px solid rgba(255,255,255,0.65); border-radius: 12px;
+      overflow: hidden; background: #000; display: none; opacity: 0.9;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #camCanvas { width: 100%; height: 100%; display: block; }
+
+    /* Start Screen */
+    #overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      overflow-y: auto; padding: 14px 12px 24px;
+      background: radial-gradient(circle at 50% 18%, #3b136b 0%, #120826 55%, #070312 100%);
+      text-align: center;
+    }
+    .logo {
+      font-size: clamp(24px, 5vw, 40px); font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(90deg, #ff6ec7, #fde047, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 2px 0 8px;
+    }
+    .panel {
+      width: 100%; max-width: 900px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 18px; padding: 10px 12px;
+      margin-bottom: 10px; backdrop-filter: blur(14px);
+    }
+    .panelTitle {
+      font-size: 12px; font-weight: 800; color: #cbd5e1; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .choiceBtn {
+      padding: 6px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.07); color: #e2e8f0; font-weight: 700; font-size: 11px;
+      cursor: pointer;
+    }
+    .choiceBtn.active {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6); color: #fff;
+      border-color: #fff; box-shadow: 0 0 14px rgba(236, 72, 153, 0.6);
+    }
+    .playersGrid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px;
+    }
+    .pCard {
+      background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 8px;
+    }
+    .previewRow { display: flex; justify-content: center; gap: 8px; margin: 4px 0 6px; align-items: center; }
+    .facePreview {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 2px solid #fff; background: #312e81; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900;
+    }
+    .outfitPreview {
+      width: 46px; height: 48px; border-radius: 10px;
+      border: 2px dashed rgba(255,255,255,0.5); background: #1e1b4b; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1;
+    }
+    .facePreview img, .outfitPreview img { width: 100%; height: 100%; object-fit: cover; }
+    .photoBtn {
+      margin-top: 6px; padding: 6px 10px; border: none; border-radius: 999px;
+      background: linear-gradient(90deg, #ec4899, #38bdf8); color: #fff; font-weight: 800; font-size: 11px;
+      cursor: pointer;
+    }
+    #startBtn {
+      padding: 13px 42px; font-size: 18px; font-weight: 900; letter-spacing: 1px;
+      border: 2px solid #fff; border-radius: 999px;
+      background: linear-gradient(90deg, #ff4d94, #a855f7, #38bdf8); color: #fff;
+      cursor: pointer; box-shadow: 0 0 28px rgba(168, 85, 247, 0.65); margin-top: 4px;
+    }
+    #status { margin-top: 6px; font-weight: 700; color: #38bdf8; font-size: 12px; }
+
+    /* Photo Capture Modal */
+    #photoModal {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(7, 3, 18, 0.94); flex-direction: column;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    #snapWrap {
+      position: relative; width: 240px; height: 320px; border-radius: 20px;
+      overflow: hidden; border: 4px solid #ec4899; background: #000;
+      box-shadow: 0 0 28px rgba(236, 72, 153, 0.6);
+    }
+    #snapVideo { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .guideFace {
+      position: absolute; top: 12%; left: 50%; transform: translateX(-50%);
+      width: 96px; height: 96px; border: 3px dashed #fde047; border-radius: 50%; pointer-events: none;
+    }
+    .guideOutfit {
+      position: absolute; top: 46%; left: 50%; transform: translateX(-50%);
+      width: 140px; height: 140px; border: 3px dashed #38bdf8; border-radius: 14px; pointer-events: none;
+    }
+    .guideLabel {
+      position: absolute; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+      pointer-events: none; left: 50%; transform: translateX(-50%);
+    }
+    .snapBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+    .snapBtn {
+      padding: 10px 18px; border-radius: 999px; border: 2px solid #fff;
+      font-weight: 800; font-size: 14px; cursor: pointer; color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="hudGroup">
+      <div class="hudBadge" id="stageEl">STAGE 1</div>
+      <div id="progressWrap"><div id="progressBar"></div></div>
+    </div>
+    <div class="hudGroup" id="playerScores"></div>
+    <div class="hudGroup">
+      <button class="hudBtn" id="bgmBtn">BGM ON</button>
+      <button class="hudBtn" id="fsBtn">FULLSCREEN</button>
+    </div>
+  </div>
+
+  <div id="camPreview"><canvas id="camCanvas"></canvas></div>
+
+  <!-- Photo Capture Modal -->
+  <div id="photoModal">
+    <div style="color:#fff; font-weight:800; font-size:16px; margin-bottom:10px;" id="snapTitle">Fit Face & Outfit in the boxes!</div>
+    <div id="snapWrap">
+      <video id="snapVideo" autoplay playsinline muted></video>
+      <div class="guideFace"></div>
+      <div class="guideLabel" style="top:4%; background:#fde047; color:#000;">FACE</div>
+      <div class="guideOutfit"></div>
+      <div class="guideLabel" style="top:91%; background:#38bdf8; color:#000;">YOUR OUTFIT</div>
+    </div>
+    <div class="snapBtns">
+      <button class="snapBtn" id="switchCamBtn" style="background:#0ea5e9;">🔄 REAR CAM</button>
+      <button class="snapBtn" id="takePhotoBtn" style="background:#ec4899;">SNAP</button>
+      <button class="snapBtn" id="cancelPhotoBtn" style="background:#475569;">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="overlay">
+    <div class="logo">STARLIGHT PARTY STAGE</div>
+
+    <div class="panel">
+      <div class="panelTitle">1. Players & Starting Theme</div>
+      <div class="row" style="margin-bottom:8px;" id="playerCountChoices">
+        <button class="choiceBtn active" data-count="2">2 PLAYERS</button>
+        <button class="choiceBtn" data-count="3">3 PLAYERS</button>
+        <button class="choiceBtn" data-count="4">4 PLAYERS</button>
+      </div>
+      <div class="row" id="themeChoices">
+        <button class="choiceBtn active" data-theme="0">Ocean World</button>
+        <button class="choiceBtn" data-theme="1">Sky Kingdom</button>
+        <button class="choiceBtn" data-theme="2">Crystal Castle</button>
+        <button class="choiceBtn" data-theme="3">School Hallway</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelTitle">2. Character Style + Face & Outfit Photo</div>
+      <div class="playersGrid" id="playersGrid"></div>
+    </div>
+
+    <button id="startBtn">START PARTY!</button>
+    <div id="status"></div>
+  </div>
+
+  <video id="video" playsinline muted></video>
+  <canvas id="canvas"></canvas>
+
+  <script type="module">
+    import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const camPreview = document.getElementById("camPreview");
+    const camCanvas = document.getElementById("camCanvas");
+    const camCtx = camCanvas.getContext("2d");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const bgmBtn = document.getElementById("bgmBtn");
+    const statusEl = document.getElementById("status");
+    const stageEl = document.getElementById("stageEl");
+    const progressBar = document.getElementById("progressBar");
+    const playerScoresEl = document.getElementById("playerScores");
+    const playersGrid = document.getElementById("playersGrid");
+
+    const photoModal = document.getElementById("photoModal");
+    const snapVideo = document.getElementById("snapVideo");
+    const snapTitle = document.getElementById("snapTitle");
+    const switchCamBtn = document.getElementById("switchCamBtn");
+    const takePhotoBtn = document.getElementById("takePhotoBtn");
+    const cancelPhotoBtn = document.getElementById("cancelPhotoBtn");
+    let snapStream = null, activeSnapPlayer = 0, snapFacingMode = "user";
+
+    // High-res Background Image Loader (ocean.jpg, sky.jpg, castle.jpg, school.jpg in same GitHub folder)
+    const BG_FILES = ["ocean.jpg", "sky.jpg", "castle.jpg", "school.jpg"];
+    const bgImages = BG_FILES.map(src => {
+      const img = new Image();
+      img.ready = false;
+      img.onload = () => { img.ready = true; };
+      img.src = src;
+      return img;
+    });
+
+    const THEMES = [
+      { skyTop: "#051937", skyBot: "#38bdf8", grid: "#7dd3fc", accent: "#e0f2fe", tint: "rgba(56, 189, 248, 0.16)" },
+      { skyTop: "#2e1065", skyBot: "#f0abfc", grid: "#f0abfc", accent: "#fde047", tint: "rgba(192, 132, 252, 0.16)" },
+      { skyTop: "#2b0d3e", skyBot: "#ff6ec7", grid: "#ff6ec7", accent: "#fde047", tint: "rgba(255, 80, 170, 0.16)" },
+      { skyTop: "#090418", skyBot: "#00f5d4", grid: "#00f5d4", accent: "#ff4d94", tint: "rgba(0, 245, 212, 0.16)" }
+    ];
+
+    const CHAR_STYLES = [
+      { name: "Barbie Pink", kind: "barbie", main: "#ff3e9d", sub: "#ffc2e2", trim: "#fde047", cape: "#ff75b5", hair1: "#f5c542", boots: "#db2777" },
+      { name: "Ice Queen", kind: "elsa", main: "#38bdf8", sub: "#e0f2fe", trim: "#ffffff", cape: "#bae6fd", hair1: "#e0f2fe", boots: "#0284c7" },
+      { name: "Unicorn", kind: "unicorn", main: "#f0abfc", sub: "#fef08a", trim: "#67e8f9", cape: "#a5f3fc", hair1: "#f472b6", boots: "#c084fc" },
+      { name: "Violet Idol", kind: "idol", main: "#9333ea", sub: "#e9d5ff", trim: "#67e8f9", cape: "#c084fc", hair1: "#2e1065", boots: "#581c87" },
+      { name: "Aqua Fairy", kind: "fairy", main: "#14b8a6", sub: "#99f6e4", trim: "#fde047", cape: "#5eead4", hair1: "#0f766e", boots: "#0d9488" },
+      { name: "Gold Hunter", kind: "hunter", main: "#f59e0b", sub: "#fef08a", trim: "#ff4d94", cape: "#fbbf24", hair1: "#451a03", boots: "#9a3412" }
+    ];
+
+    let numPlayers = 2, selectedTheme = 0;
+    const selectedChars = [0, 1, 2, 3];
+    const faceImages = [null, null, null, null], outfitImages = [null, null, null, null];
+    const faceDataUrls = [null, null, null, null], outfitDataUrls = [null, null, null, null];
+
+    function renderPlayerCards() {
+      playersGrid.innerHTML = "";
+      for (let i = 0; i < numPlayers; i++) {
+        const s = CHAR_STYLES[selectedChars[i]];
+        const card = document.createElement("div");
+        card.className = "pCard";
+        card.style.borderColor = s.main;
+        card.innerHTML = `
+          <div style="font-weight:800; font-size:12px; color:${s.sub};">PLAYER ${i + 1}</div>
+          <div class="previewRow">
+            <div class="facePreview" style="border-color:${s.main};">
+              ${faceDataUrls[i] ? `<img src="${faceDataUrls[i]}" alt="F${i+1}">` : `FACE`}
+            </div>
+            <div class="outfitPreview">
+              ${outfitDataUrls[i] ? `<img src="${outfitDataUrls[i]}" alt="O${i+1}">` : `OUTFIT`}
+            </div>
+          </div>
+          <div class="row">
+            ${CHAR_STYLES.map((cs, ci) => `<button class="choiceBtn ${selectedChars[i] === ci ? 'active' : ''}" data-p="${i}" data-c="${ci}">${cs.name}</button>`).join("")}
+          </div>
+          <button class="photoBtn" data-photo="${i}">SNAP P${i + 1} FACE + OUTFIT</button>
+        `;
+        playersGrid.appendChild(card);
+      }
+      playersGrid.querySelectorAll(".choiceBtn").forEach(btn => {
+        btn.addEventListener("click", () => { selectedChars[Number(btn.dataset.p)] = Number(btn.dataset.c); renderPlayerCards(); });
+      });
+      playersGrid.querySelectorAll(".photoBtn").forEach(btn => {
+        btn.addEventListener("click", () => openPhotoModal(Number(btn.dataset.photo)));
+      });
+    }
+
+    document.querySelectorAll("#playerCountChoices .choiceBtn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#playerCountChoices .choiceBtn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active"); numPlayers = Number(btn.dataset.count); renderPlayerCards();
+      });
+    });
+    document.querySelectorAll("#themeChoices .choiceBtn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#themeChoices .choiceBtn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active"); selectedTheme = Number(btn.dataset.theme);
+      });
+    });
+    renderPlayerCards();
+
+    async function startSnapStream() {
+      if (snapStream) { snapStream.getTracks().forEach(t => t.stop()); snapStream = null; }
+      try {
+        snapStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: snapFacingMode }, width: { ideal: 480 }, height: { ideal: 640 } }, audio: false
+        });
+        snapVideo.srcObject = snapStream;
+        snapVideo.style.transform = snapFacingMode === "user" ? "scaleX(-1)" : "none";
+        switchCamBtn.textContent = snapFacingMode === "user" ? "🔄 REAR CAM" : "🔄 FRONT CAM";
+      } catch (e) { alert("Camera error: " + e.message); }
+    }
+    async function openPhotoModal(pIdx) {
+      activeSnapPlayer = pIdx;
+      snapTitle.textContent = `P${pIdx + 1}: Fit FACE in yellow circle & OUTFIT in blue box!`;
+      photoModal.style.display = "flex";
+      await startSnapStream();
+    }
+    switchCamBtn.addEventListener("click", async () => { snapFacingMode = snapFacingMode === "user" ? "environment" : "user"; await startSnapStream(); });
+    function closePhotoModal() { photoModal.style.display = "none"; if (snapStream) { snapStream.getTracks().forEach(t => t.stop()); snapStream = null; } }
+    cancelPhotoBtn.addEventListener("click", closePhotoModal);
+
+    takePhotoBtn.addEventListener("click", () => {
+      const vw = snapVideo.videoWidth || 480, vh = snapVideo.videoHeight || 640;
+      const full = document.createElement("canvas"); full.width = vw; full.height = vh;
+      const fctx = full.getContext("2d");
+      if (snapFacingMode === "user") { fctx.translate(vw, 0); fctx.scale(-1, 1); }
+      fctx.drawImage(snapVideo, 0, 0, vw, vh);
+
+      const faceSize = Math.min(vw, vh) * 0.42;
+      const fc = document.createElement("canvas"); fc.width = 200; fc.height = 200;
+      fc.getContext("2d").drawImage(full, (vw - faceSize) / 2, vh * 0.10, faceSize, faceSize, 0, 0, 200, 200);
+      faceDataUrls[activeSnapPlayer] = fc.toDataURL("image/png");
+      const fImg = new Image(); fImg.src = faceDataUrls[activeSnapPlayer]; faceImages[activeSnapPlayer] = fImg;
+
+      const ow = vw * 0.60, oh = vh * 0.46;
+      const oc = document.createElement("canvas"); oc.width = 220; oc.height = 220;
+      oc.getContext("2d").drawImage(full, (vw - ow) / 2, vh * 0.45, ow, oh, 0, 0, 220, 220);
+      outfitDataUrls[activeSnapPlayer] = oc.toDataURL("image/png");
+      const oImg = new Image(); oImg.src = outfitDataUrls[activeSnapPlayer]; outfitImages[activeSnapPlayer] = oImg;
+
+      renderPlayerCards(); closePhotoModal();
+    });
+
+    // ================= Game Engine =================
+    let poseLandmarker = null, running = false, lastVideoTime = -1;
+    let stage = 1, stageProgress = 0, roadOffset = 0, runCycle = 0, spawnTimer = 0, flashAlpha = 0;
+    let bgTransition = 0, prevThemeIdx = 0;
+    let obstacles = [], particles = [], avatars = [], baselineY = [];
+
+    function getCurrentThemeIdx() { return (selectedTheme + (stage - 1)) % THEMES.length; }
+    function getTheme() { return THEMES[getCurrentThemeIdx()]; }
+    function getSpeedMult() { return 1.72 + (stage - 1) * 0.18; }
+
+    function initPlayers() {
+      avatars = []; baselineY = [];
+      for (let i = 0; i < numPlayers; i++) {
+        avatars.push({
+          id: i, score: 0, combo: 0, ducking: false, handsUp: false, clapping: false, shielding: false,
+          tPose: false, salute: false, balance: false, lPunchTimer: 0, rPunchTimer: 0,
+          duckLerp: 0, lwX: 0, lwY: 0, rwX: 0, rwY: 0, feedback: "", feedbackColor: "#fff", feedbackTimer: 0
+        });
+        baselineY.push(null);
+      }
+      updateHud();
+    }
+
+    function updateHud() {
+      stageEl.textContent = `STAGE ${stage}`;
+      progressBar.style.width = `${Math.min(100, stageProgress)}%`;
+      playerScoresEl.innerHTML = avatars.map((av, idx) => {
+        const s = CHAR_STYLES[selectedChars[idx]];
+        return `<div class="hudBadge pScore" style="border-color:${s.main}; color:${s.sub};">P${idx + 1}: ${av.score}</div>`;
+      }).join("");
+    }
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; camCanvas.width = 160; camCanvas.height = 100; }
+    window.addEventListener("resize", resize); resize();
+
+    // Cheerful BGM
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let bgmOn = true, bgmStep = 0;
+    function playBounceBass(freq, t) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "triangle"; osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, t + 0.12);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.15);
+    }
+    function playMarimba(freq, t) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.14);
+    }
+    function playBoing(t) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(620, t + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.18);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.21);
+    }
+    const cheerfulMelody = [523.3, 659.3, 784, 659.3, 880, 784, 659.3, 523.3, 587.3, 659.3, 784, 1046.5, 880, 784, 659.3, 0];
+    const bouncyBass = [130.8, 0, 196, 0, 146.8, 0, 196, 0];
+    function scheduleBgm() {
+      if (!running) return;
+      if (bgmOn && audioCtx.state === "running") {
+        const t = audioCtx.currentTime;
+        const m = cheerfulMelody[bgmStep % cheerfulMelody.length], b = bouncyBass[bgmStep % bouncyBass.length];
+        if (m > 0) playMarimba(m, t); if (b > 0) playBounceBass(b, t); if (bgmStep % 16 === 14) playBoing(t);
+        bgmStep++;
+      }
+      setTimeout(scheduleBgm, (60 / Math.min(210, 170 + (stage - 1) * 8) / 2) * 1000);
+    }
+    bgmBtn.addEventListener("click", () => { bgmOn = !bgmOn; bgmBtn.textContent = bgmOn ? "BGM ON" : "BGM OFF"; });
+
+    function beep(f1, f2, dur, type = "sine", vol = 0.14) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f1, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(f2, audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+    async function enterFullscreenLandscape() {
+      const el = document.documentElement;
+      try { if (el.requestFullscreen) await el.requestFullscreen(); else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen(); } catch (e) {}
+      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
+    }
+    fsBtn.addEventListener("click", enterFullscreenLandscape);
+
+    function spawnBurst(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, spd = 2.5 + Math.random() * 8;
+        particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 24 + Math.random() * 14, r: 2.5 + Math.random() * 4.5, color });
+      }
+    }
+
+    function getLaneBounds(laneIdx, zNorm) {
+      const w = canvas.width, h = canvas.height, horizonY = h * 0.36;
+      const p = Math.pow(zNorm, 2.0), topHalf = w * 0.14, botHalf = w * 0.49;
+      const half = topHalf + p * (botHalf - topHalf), y = horizonY + p * (h - horizonY);
+      const laneW = (half * 2) / numPlayers, left = (w / 2 - half) + laneIdx * laneW;
+      return { left, right: left + laneW, cx: left + laneW / 2, w: laneW, y, p };
+    }
+
+    function drawBgLayer(themeIdx, alpha) {
+      const w = canvas.width, h = canvas.height, img = bgImages[themeIdx], theme = THEMES[themeIdx];
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (img && img.ready) {
+        const zoom = 1.06 + Math.sin(runCycle * 0.25) * 0.04;
+        const imgRatio = img.width / img.height, canvasRatio = w / h;
+        let dw, dh;
+        if (canvasRatio > imgRatio) { dw = w * zoom; dh = dw / imgRatio; }
+        else { dh = h * zoom; dw = dh * imgRatio; }
+        const panX = Math.sin(runCycle * 0.18) * 18;
+        ctx.drawImage(img, (w - dw) / 2 + panX, (h - dh) / 2, dw, dh);
+        ctx.fillStyle = "rgba(8, 4, 20, 0.28)";
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        const g = ctx.createRadialGradient(w / 2, h * 0.32, 20, w / 2, h * 0.5, Math.max(w, h) * 0.85);
+        g.addColorStop(0, theme.skyBot);
+        g.addColorStop(0.55, theme.skyTop);
+        g.addColorStop(1, "#05020d");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+
+    function drawWorld() {
+      const w = canvas.width, h = canvas.height, horizonY = h * 0.36;
+      const curIdx = getCurrentThemeIdx(), theme = THEMES[curIdx];
+
+      if (bgTransition > 0) {
+        drawBgLayer(prevThemeIdx, 1);
+        drawBgLayer(curIdx, 1 - bgTransition);
+        bgTransition = Math.max(0, bgTransition - 0.025);
+      } else {
+        drawBgLayer(curIdx, 1);
+      }
+
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const bx = w * (0.25 + i * 0.25), sway = Math.sin(runCycle * 0.35 + i * 2) * 120;
+        const rg = ctx.createLinearGradient(bx, 0, bx + sway, h * 0.7);
+        rg.addColorStop(0, theme.tint); rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.moveTo(bx - 40, 0); ctx.lineTo(bx + 40, 0);
+        ctx.lineTo(bx + sway + 140, h * 0.8); ctx.lineTo(bx + sway - 140, h * 0.8); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      const topHalf = w * 0.14, botHalf = w * 0.49;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - topHalf, horizonY); ctx.lineTo(w / 2 + topHalf, horizonY);
+      ctx.lineTo(w / 2 + botHalf, h); ctx.lineTo(w / 2 - botHalf, h); ctx.closePath();
+      ctx.fillStyle = "rgba(10, 6, 26, 0.38)"; ctx.fill();
+
+      for (let i = 0; i <= numPlayers; i++) {
+        const ratio = i / numPlayers;
+        const tx = (w / 2 - topHalf) + ratio * topHalf * 2;
+        const bx = (w / 2 - botHalf) + ratio * botHalf * 2;
+        ctx.strokeStyle = (i === 0 || i === numPlayers) ? theme.grid : "rgba(255,255,255,0.28)";
+        ctx.lineWidth = (i === 0 || i === numPlayers) ? 3 : 1.5;
+        ctx.beginPath(); ctx.moveTo(tx, horizonY); ctx.lineTo(bx, h); ctx.stroke();
+      }
+
+      const rows = 12;
+      for (let i = 0; i < rows; i++) {
+        const t = ((i + (roadOffset % 1)) / rows), p = Math.pow(t, 2.0);
+        const y = horizonY + p * (h - horizonY), half = topHalf + p * (botHalf - topHalf);
+        ctx.strokeStyle = theme.grid; ctx.globalAlpha = 0.1 + p * 0.36; ctx.lineWidth = 1 + p * 3;
+        ctx.beginPath(); ctx.moveTo(w / 2 - half, y); ctx.lineTo(w / 2 + half, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const ACTION_TYPES = ["lpunch", "rpunch", "handsup", "duck", "clap", "shield", "tpose", "salute", "balance"];
+    function spawnLaneObstacles() {
+      const speed = 0.0115 * getSpeedMult();
+      for (let lane = 0; lane < numPlayers; lane++) {
+        obstacles.push({ lane, type: ACTION_TYPES[Math.floor(Math.random() * ACTION_TYPES.length)], z: 0.06, speed, resolved: false });
+      }
+    }
+    function drawObLabel(x, y, text, color, z) {
+      if (z < 0.22) return;
+      ctx.save(); ctx.shadowBlur = 0; ctx.font = `900 ${Math.floor(10 + z * 12)}px sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
+    }
+
+    function drawObstacles() {
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i]; ob.z += ob.speed;
+        const b = getLaneBounds(ob.lane, ob.z), s = Math.max(18, b.w * 0.35), ty = b.y - s * 1.0;
+
+        ctx.save();
+        if (ob.type === "lpunch") {
+          ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(251,113,133,0.35)";
+          ctx.beginPath(); ctx.arc(b.cx - s * 0.35, ty, s * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx - s * 0.35, ty, "L-PUNCH", "#fff", ob.z);
+        } else if (ob.type === "rpunch") {
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(56,189,248,0.35)";
+          ctx.beginPath(); ctx.arc(b.cx + s * 0.35, ty, s * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx + s * 0.35, ty, "R-PUNCH", "#fff", ob.z);
+        } else if (ob.type === "duck") {
+          const gy = b.y - s * 1.45;
+          ctx.fillStyle = "rgba(236, 72, 153, 0.85)"; ctx.fillRect(b.left + b.w * 0.06, gy, b.w * 0.88, Math.max(8, s * 0.32));
+          ctx.fillStyle = "#fff"; ctx.fillRect(b.left + b.w * 0.08, gy + s * 0.1, b.w * 0.84, Math.max(3, s * 0.1));
+          drawObLabel(b.cx, gy - 10, "DUCK", "#ff85c0", ob.z);
+        } else if (ob.type === "handsup") {
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(253,224,71,0.3)";
+          ctx.beginPath(); ctx.moveTo(b.cx, ty - s * 0.6); ctx.lineTo(b.cx + s * 0.55, ty); ctx.lineTo(b.cx, ty + s * 0.6); ctx.lineTo(b.cx - s * 0.55, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "HANDS UP", "#fff", ob.z);
+        } else if (ob.type === "clap") {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+          ctx.beginPath(); ctx.arc(b.cx - s * 0.28, ty, s * 0.26, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(b.cx + s * 0.28, ty, s * 0.26, 0, Math.PI * 2); ctx.fill();
+          drawObLabel(b.cx, ty - s * 0.48, "CLAP!", "#bae6fd", ob.z);
+        } else if (ob.type === "shield") {
+          ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(0,245,212,0.28)";
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) { const ang = (Math.PI / 3) * k, px = b.cx + Math.cos(ang) * s * 0.52, py = ty + Math.sin(ang) * s * 0.52; k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+          ctx.closePath(); ctx.fill(); ctx.stroke(); drawObLabel(b.cx, ty, "SHIELD", "#fff", ob.z);
+        } else if (ob.type === "tpose") {
+          ctx.fillStyle = "rgba(192, 132, 252, 0.8)";
+          ctx.fillRect(b.cx - s * 0.85, ty - s * 0.14, s * 1.7, s * 0.28); ctx.fillRect(b.cx - s * 0.16, ty - s * 0.35, s * 0.32, s * 0.85);
+          drawObLabel(b.cx, ty - s * 0.48, "T-POSE!", "#f5d0fe", ob.z);
+        } else if (ob.type === "salute") {
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(251,191,36,0.3)";
+          ctx.beginPath(); ctx.roundRect(b.cx - s * 0.65, ty - s * 0.4, s * 1.3, s * 0.75, 10); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "SALUTE!", "#fff", ob.z);
+        } else if (ob.type === "balance") {
+          ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(74,222,128,0.28)";
+          ctx.beginPath(); ctx.arc(b.cx, ty, s * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawObLabel(b.cx, ty, "1-LEG!", "#fff", ob.z);
+        }
+        ctx.restore();
+
+        const av = avatars[ob.lane];
+        if (!ob.resolved && ob.z >= 0.55 && ob.z <= 0.99 && av) {
+          let hit = false;
+          if (ob.type === "lpunch" && av.lPunchTimer > 0) hit = true;
+          if (ob.type === "rpunch" && av.rPunchTimer > 0) hit = true;
+          if (ob.type === "duck" && av.ducking) hit = true;
+          if (ob.type === "handsup" && av.handsUp) hit = true;
+          if (ob.type === "clap" && av.clapping) hit = true;
+          if (ob.type === "shield" && av.shielding) hit = true;
+          if (ob.type === "tpose" && av.tPose) hit = true;
+          if (ob.type === "salute" && av.salute) hit = true;
+          if (ob.type === "balance" && av.balance) hit = true;
+
+          if (hit) {
+            ob.resolved = true;
+            const diff = Math.abs(ob.z - 0.80);
+            let grade = "GOOD!", pts = 40, color = "#38bdf8";
+            if (diff < 0.08) { grade = "PERFECT!"; pts = 100; color = "#fde047"; }
+            else if (diff < 0.16) { grade = "GREAT!"; pts = 70; color = "#4ade80"; }
+            av.combo++; av.score += pts + Math.min(50, av.combo * 5);
+            av.feedback = `${grade} +${pts}`; av.feedbackColor = color; av.feedbackTimer = 30;
+            stageProgress += 12 / numPlayers;
+            spawnBurst(b.cx, ty, color, diff < 0.08 ? 22 : 14);
+            beep(diff < 0.08 ? 784 : 587, diff < 0.08 ? 1175 : 880, 0.13, "triangle", 0.13);
+            checkStageUp(); updateHud(); obstacles.splice(i, 1); continue;
+          }
+        }
+        if (ob.z >= 1.0) {
+          if (av && !ob.resolved) { av.combo = 0; av.feedback = "MISS"; av.feedbackColor = "#fb7185"; av.feedbackTimer = 24; beep(180, 90, 0.14, "sawtooth", 0.08); }
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function checkStageUp() {
+      if (stageProgress >= 100) {
+        prevThemeIdx = getCurrentThemeIdx();
+        stageProgress = 0; stage++; bgTransition = 1.0; flashAlpha = 0.25;
+        beep(523, 1046, 0.3, "triangle", 0.16);
+      }
+    }
+
+    function drawAvatar(av, idx) {
+      const s = CHAR_STYLES[selectedChars[idx]], faceImg = faceImages[idx], outfitImg = outfitImages[idx];
+      const b = getLaneBounds(idx, 0.90), scaleFactor = Math.max(0.55, Math.min(1.0, (b.w / 215)));
+      av.duckLerp += ((av.ducking ? 1 : 0) - av.duckLerp) * 0.28;
+      const x = b.cx, bob = Math.sin(runCycle * 2.1 + idx * 1.4) * 5, baseY = canvas.height * 0.88 + bob;
+
+      ctx.save(); ctx.translate(x, baseY); ctx.scale(scaleFactor, scaleFactor);
+      ctx.save(); ctx.translate(0, 6); ctx.scale(1, 0.32); ctx.rotate(runCycle * 0.5);
+      ctx.strokeStyle = s.main; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      ctx.scale(1 + av.duckLerp * 0.08, 1 - av.duckLerp * 0.30);
+      if (av.balance) ctx.rotate(Math.sin(runCycle * 1.5) * 0.14);
+      const swing = Math.sin(runCycle * 2.4 + idx), wave = Math.sin(runCycle * 3.0 + idx) * 10;
+
+      if (s.kind === "unicorn") {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath(); ctx.ellipse(-34, -74, 24, 14, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(34, -74, 24, 14, 0.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = s.cape; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.moveTo(-18, -84); ctx.quadraticCurveTo(-46 + wave, -42, -34 + wave, -6);
+        ctx.quadraticCurveTo(0, -16, 34 + wave, -6); ctx.quadraticCurveTo(46 + wave, -42, 18, -84); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      }
+
+      [-1, 1].forEach(side => {
+        const phase = side === -1 ? swing : -swing, lift = (av.balance && side === 1) ? 22 : Math.max(0, -phase * 12);
+        const lx = side * 11, footX = lx + phase * 8, footY = 2 - lift;
+        ctx.strokeStyle = "#ffe0bd"; ctx.lineWidth = 8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(lx, -34); ctx.lineTo(lx + phase * 4, -16 - lift * 0.5); ctx.stroke();
+        ctx.strokeStyle = s.boots; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(lx + phase * 4, -16 - lift * 0.5); ctx.lineTo(footX, footY); ctx.stroke();
+      });
+
+      ctx.save(); ctx.beginPath(); ctx.moveTo(-17, -92); ctx.lineTo(17, -92); ctx.lineTo(36, -22); ctx.lineTo(-36, -22); ctx.closePath();
+      if (outfitImg && outfitImg.complete) { ctx.clip(); ctx.drawImage(outfitImg, -36, -92, 72, 72); }
+      else { const sk = ctx.createLinearGradient(0, -92, 0, -22); sk.addColorStop(0, s.main); sk.addColorStop(1, s.sub); ctx.fillStyle = sk; ctx.fill(); }
+      ctx.restore(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-17, -92); ctx.lineTo(17, -92); ctx.lineTo(36, -22); ctx.lineTo(-36, -22); ctx.closePath(); ctx.stroke();
+
+      const up = av.handsUp;
+      const lX = av.clapping ? -6 : (av.shielding ? 10 : (av.tPose ? -54 : (av.lPunchTimer > 0 ? -48 : (up ? -34 : -26))));
+      const lY = av.clapping ? -76 : (av.shielding ? -76 : (av.tPose ? -86 : (av.lPunchTimer > 0 ? -92 : (up ? -132 : -66 - swing * 6))));
+      const rX = av.clapping ? 6 : (av.shielding ? -10 : (av.tPose ? 54 : (av.salute ? 18 : (av.rPunchTimer > 0 ? 48 : (up ? 34 : 26)))));
+      const rY = av.clapping ? -76 : (av.shielding ? -76 : (av.tPose ? -86 : (av.salute ? -130 : (av.rPunchTimer > 0 ? -92 : (up ? -132 : -66 + swing * 6)))));
+      ctx.strokeStyle = "#ffe0bd"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-16, -86); ctx.lineTo(lX, lY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -86); ctx.lineTo(rX, rY); ctx.stroke();
+
+      ctx.fillStyle = s.hair1; ctx.beginPath(); ctx.arc(0, -118, 29, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      if (faceImg && faceImg.complete) { ctx.beginPath(); ctx.arc(0, -116, 25, 0, Math.PI * 2); ctx.closePath(); ctx.clip(); ctx.drawImage(faceImg, -25, -141, 50, 50); }
+      else { ctx.fillStyle = "#ffe6cc"; ctx.beginPath(); ctx.arc(0, -116, 23, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = s.hair1; ctx.beginPath(); ctx.arc(-7, -116, 3, 0, Math.PI * 2); ctx.arc(7, -116, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -116, 25, 0, Math.PI * 2); ctx.stroke();
+
+      if (s.kind === "unicorn") { ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-7, -138); ctx.lineTo(0, -166); ctx.lineTo(7, -138); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else { ctx.fillStyle = s.trim; ctx.beginPath(); ctx.moveTo(-14, -138); ctx.lineTo(-16, -150); ctx.lineTo(-6, -143); ctx.lineTo(0, -156); ctx.lineTo(6, -143); ctx.lineTo(16, -150); ctx.lineTo(14, -138); ctx.closePath(); ctx.fill(); }
+
+      if (av.shielding) { ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -78, 64, 0, Math.PI * 2); ctx.stroke(); }
+      if (av.lPunchTimer > 0) { ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lX, lY, 14 + (14 - av.lPunchTimer) * 3, 0, Math.PI * 2); ctx.stroke(); av.lPunchTimer--; }
+      if (av.rPunchTimer > 0) { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(rX, rY, 14 + (14 - av.rPunchTimer) * 3, 0, Math.PI * 2); ctx.stroke(); av.rPunchTimer--; }
+      if (av.feedbackTimer > 0) { ctx.fillStyle = av.feedbackColor; ctx.font = "900 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText(av.feedback, 0, -176 - (30 - av.feedbackTimer) * 0.6); av.feedbackTimer--; }
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        ctx.globalAlpha = Math.max(0, pt.life / 38); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    async function init() {
+      statusEl.textContent = "Loading camera & party music...";
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      await enterFullscreenLandscape(); initPlayers();
+      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: "GPU" },
+        runningMode: "VIDEO", numPoses: numPlayers
+      });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      video.srcObject = stream; await video.play();
+      overlay.style.display = "none"; camPreview.style.display = "block"; running = true; scheduleBgm(); requestAnimationFrame(loop);
+    }
+
+    function loop() {
+      if (!running) return;
+      const now = performance.now(), spdMult = getSpeedMult();
+      roadOffset += 0.125 * spdMult; runCycle += 0.21 * spdMult;
+      drawWorld();
+
+      camCtx.save(); camCtx.scale(-1, 1); camCtx.drawImage(video, -camCanvas.width, 0, camCanvas.width, camCanvas.height); camCtx.restore();
+      if (poseLandmarker && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const result = poseLandmarker.detectForVideo(video, now);
+        if (result.landmarks && result.landmarks.length > 0) {
+          const sorted = result.landmarks.map(lm => ({ lm, nx: 1 - (lm[11].x + lm[12].x) / 2, ny: (lm[11].y + lm[12].y) / 2 })).sort((a, b) => a.nx - b.nx);
+          avatars.forEach((av, idx) => {
+            const p = sorted[idx] || sorted[0], lm = p.lm;
+            if (baselineY[idx] === null) baselineY[idx] = p.ny;
+            if (Math.abs(p.ny - baselineY[idx]) < 0.06) baselineY[idx] = baselineY[idx] * 0.98 + p.ny * 0.02;
+            const lWrist = lm[15], rWrist = lm[16], lSh = lm[11], rSh = lm[12], nose = lm[0];
+            const wristDist = Math.hypot(lWrist.x - rWrist.x, lWrist.y - rWrist.y);
+            const shoulderTilt = Math.abs(lSh.y - rSh.y), kneeDiff = (lm[25] && lm[26]) ? Math.abs(lm[25].y - lm[26].y) : 0;
+
+            av.ducking = p.ny > baselineY[idx] + 0.075;
+            av.handsUp = (lWrist.y < nose.y - 0.05) && (rWrist.y < nose.y - 0.05);
+            av.clapping = (wristDist < 0.12) && (lWrist.y < p.ny + 0.15);
+            av.shielding = (wristDist < 0.16) && (Math.abs(lWrist.y - p.ny) < 0.12) && (Math.abs(rWrist.y - p.ny) < 0.12);
+            av.tPose = (wristDist > 0.42) && (Math.abs(lWrist.y - p.ny) < 0.12) && (Math.abs(rWrist.y - p.ny) < 0.12);
+            av.salute = (Math.hypot(lWrist.x - nose.x, lWrist.y - nose.y) < 0.16) || (Math.hypot(rWrist.x - nose.x, rWrist.y - nose.y) < 0.16);
+            av.balance = (kneeDiff > 0.07) || (shoulderTilt > 0.06);
+
+            const lSpd = Math.hypot(lWrist.x - av.lwX, lWrist.y - av.lwY), rSpd = Math.hypot(rWrist.x - av.rwX, rWrist.y - av.rwY);
+            if (rSpd > 0.065) av.lPunchTimer = 14; if (lSpd > 0.065) av.rPunchTimer = 14;
+            av.lwX = lWrist.x; av.lwY = lWrist.y; av.rwX = rWrist.x; av.rwY = rWrist.y;
+            camCtx.fillStyle = CHAR_STYLES[selectedChars[idx]].main; camCtx.beginPath(); camCtx.arc(p.nx * camCanvas.width, p.ny * camCanvas.height, 6, 0, Math.PI * 2); camCtx.fill();
+          });
+        }
+      }
+
+      spawnTimer++;
+      if (spawnTimer > Math.max(48, 88 - (stage - 1) * 10)) { spawnLaneObstacles(); spawnTimer = 0; }
+      drawObstacles(); avatars.forEach((av, idx) => drawAvatar(av, idx)); drawParticles();
+      if (flashAlpha > 0) { ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`; ctx.fillRect(0, 0, canvas.width, canvas.height); flashAlpha -= 0.03; }
+      requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      startBtn.disabled = true;
+      try { await init(); } catch (e) { statusEl.textContent = "Error: " + e.message; startBtn.disabled = false; }
+    });
+  </script>
+</body>
+</html>
