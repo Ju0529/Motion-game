@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>AERO SPORTS 3D — Race Edition</title>
+  <title>AERO SPORTS 3D — 5s Countdown Edition</title>
   <style>
     :root {
       --p1: #ff4554;
@@ -26,6 +26,29 @@
     }
     video { display: none; }
     #gameCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+    /* 5-Second Fullscreen Countdown Overlay */
+    #countdownOverlay {
+      display: none; position: fixed; inset: 0; z-index: 35;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    #countdownNum {
+      font-size: clamp(96px, 22vw, 180px); font-weight: 900; color: #fff;
+      text-shadow: 0 12px 40px rgba(0, 195, 227, 0.65), 0 4px 0 rgba(15, 23, 42, 0.35);
+      line-height: 1; animation: pop 0.8s ease-out;
+    }
+    #countdownSub {
+      margin-top: 14px; font-size: clamp(18px, 3.2vw, 26px); font-weight: 800;
+      color: #fff; background: rgba(15, 23, 42, 0.55);
+      padding: 8px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3);
+    }
+    @keyframes pop {
+      0% { transform: scale(1.45); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
 
     /* HUD */
     #hud {
@@ -200,6 +223,12 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
+  <!-- 5s Countdown Overlay -->
+  <div id="countdownOverlay">
+    <div id="countdownNum">5</div>
+    <div id="countdownSub">준비하세요! 곧 시작합니다</div>
+  </div>
+
   <div id="hud">
     <div class="island">
       <div class="sportTag" id="sportHud">🏊 수영</div>
@@ -228,7 +257,7 @@
       <span class="logo">Aero Sports 3D</span>
       <span class="joyDot" style="background:var(--p2);"></span>
     </div>
-    <div class="subTitle">수영·노젓기·스키 60m 결승선 레이스 & 볼링·양궁·복싱 (PC: Space / Shift / A / D)</div>
+    <div class="subTitle">모든 게임 5초 카운트다운 시작 · 60m 결승선 레이스 & 볼링·양궁·복싱</div>
 
     <div class="segmented" id="playerSeg">
       <button class="segBtn active" data-p="1">1P</button>
@@ -259,9 +288,22 @@
     import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
     const GAME_DURATION = 60;
-    const RACE_DISTANCE = 60; // meters to finish line
+    const RACE_DISTANCE = 60;
     const PLAYER_COLORS = [0xff4554, 0x00c3e3, 0x2bd576, 0xffb800];
     const PLAYER_HEX = ["#ff4554", "#00c3e3", "#2bd576", "#ffb800"];
+
+    // Custom Background Images per sport (upload to GitHub and enter filename here)
+    const BG_IMAGES = {
+      swimming: "swimming_bg.jpg",
+      rowing:   "rowing_bg.jpg",
+      ski:      "ski_bg.jpg",
+      bowling:  "bowling_bg.jpg",
+      archery:  "archery_bg.jpg",
+      boxing:   "boxing_bg.jpg",
+      tennis:   "tennis_bg.jpg",
+      tug:      "tug_bg.jpg",
+      climbing: "climbing_bg.jpg"
+    };
 
     const SPORTS = [
       { id: "swimming", icon: "🏊", name: "수영", hint: "출발선→결승선 60m 자유형 레이스", sky: 0xbae6fd, badge: "RACE", isRace: true },
@@ -278,10 +320,12 @@
     let selectedSport = SPORTS[0];
     let numPlayers = 1;
     let running = false;
+    let countingDown = false;
     let poseLandmarker = null;
     let lastVideoTime = -1;
     let timeLeft = GAME_DURATION;
     let timerInterval = null;
+    let countdownInterval = null;
 
     const menu = document.getElementById("menu");
     const sportGrid = document.getElementById("sportGrid");
@@ -300,6 +344,9 @@
     const startBtn = document.getElementById("startBtn");
     const statusEl = document.getElementById("status");
     const finishModal = document.getElementById("finishModal");
+    const countdownOverlay = document.getElementById("countdownOverlay");
+    const countdownNum = document.getElementById("countdownNum");
+    const countdownSub = document.getElementById("countdownSub");
 
     SPORTS.forEach((sp, i) => {
       const card = document.createElement("div");
@@ -366,6 +413,7 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 180);
+    const texLoader = new THREE.TextureLoader();
     scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.25));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
     dirLight.position.set(10, 22, 12);
@@ -381,7 +429,6 @@
       return (idx - (numPlayers - 1) / 2) * getLaneWidth();
     }
 
-    // Checkered Finish Line Arch
     function addFinishArch(totalW, zPos) {
       const g = new THREE.Group();
       const postMat = new THREE.MeshToonMaterial({ color: 0x0f172a });
@@ -389,9 +436,7 @@
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.6, 10), postMat);
         post.position.set(px, 2.3, zPos); g.add(post);
       });
-      // Checkered crossbar
-      const segs = 12;
-      const segW = (totalW + 1.4) / segs;
+      const segs = 12, segW = (totalW + 1.4) / segs;
       for (let i = 0; i < segs; i++) {
         const sq = new THREE.Mesh(
           new THREE.BoxGeometry(segW, 0.65, 0.25),
@@ -400,17 +445,14 @@
         sq.position.set(-totalW / 2 - 0.7 + segW * (i + 0.5), 4.4, zPos);
         g.add(sq);
       }
-      // Floor finish stripe
       const stripe = new THREE.Mesh(
         new THREE.BoxGeometry(totalW, 0.08, 0.9),
         new THREE.MeshBasicMaterial({ color: 0xffb800 })
       );
-      stripe.position.set(0, 0.04, zPos);
-      g.add(stripe);
+      stripe.position.set(0, 0.04, zPos); g.add(stripe);
       worldGroup.add(g);
     }
 
-    // Scenery Trees / Stands
     function addScenery(totalW, type) {
       for (let z = 6; z >= -RACE_DISTANCE - 6; z -= 8) {
         [-totalW / 2 - 2.6, totalW / 2 + 2.6].forEach(sx => {
@@ -421,7 +463,6 @@
             cone.position.set(sx, 2.2, z);
             worldGroup.add(trunk, cone);
           } else {
-            // Colorful stadium banner pole / palm
             const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 8), new THREE.MeshToonMaterial({ color: 0xffffff }));
             pole.position.set(sx, 1.3, z);
             const flag = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.08), new THREE.MeshToonMaterial({ color: (Math.abs(z) % 16 === 0) ? 0xff4554 : 0x00c3e3 }));
@@ -430,7 +471,6 @@
           }
         });
       }
-      // Fluffy clouds
       for (let i = 0; i < 6; i++) {
         const cloud = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 }));
         cloud.scale.set(2.2, 0.8, 1.2);
@@ -441,16 +481,9 @@
 
     function addLaneRope(xPos, zStart, zEnd, primaryColor = 0xff4554) {
       const group = new THREE.Group();
-      const length = Math.abs(zEnd - zStart);
-      const midZ = (zStart + zEnd) / 2;
-
-      const cable = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.035, 0.035, length, 8),
-        new THREE.MeshBasicMaterial({ color: 0x334155 })
-      );
-      cable.rotation.x = Math.PI / 2;
-      cable.position.set(xPos, 0.1, midZ);
-      group.add(cable);
+      const length = Math.abs(zEnd - zStart), midZ = (zStart + zEnd) / 2;
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, length, 8), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+      cable.rotation.x = Math.PI / 2; cable.position.set(xPos, 0.1, midZ); group.add(cable);
 
       const buoyGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.24, 10);
       buoyGeo.rotateX(Math.PI / 2);
@@ -462,9 +495,7 @@
       for (let z = zStart; z >= zEnd; z -= 0.75) {
         const mat = count % 3 === 0 ? matColor : (count % 3 === 1 ? matWhite : matBlue);
         const b = new THREE.Mesh(buoyGeo, mat);
-        b.position.set(xPos, 0.1, z);
-        group.add(b);
-        count++;
+        b.position.set(xPos, 0.1, z); group.add(b); count++;
       }
       worldGroup.add(group);
     }
@@ -499,8 +530,7 @@
     }
 
     let playerScores = [], playerDists = [], finishOrder = [];
-    let playerX = 0, actionPulses = [], displayPower = 0;
-    let shakePower = 0;
+    let playerX = 0, actionPulses = [], displayPower = 0, shakePower = 0;
     let miiAvatars = [], bowlingPinsByLane = [], boxingTarget = null, tennisBall = null;
     let prevLandmarks = [], cooldowns = [], bowlingResetTimers = [];
 
@@ -512,9 +542,7 @@
     }
 
     function showCallout(text, color = "#0f172a", ms = 720) {
-      callout.textContent = text;
-      callout.style.color = color;
-      callout.style.display = "block";
+      callout.textContent = text; callout.style.color = color; callout.style.display = "block";
       clearTimeout(callout._t);
       callout._t = setTimeout(() => { callout.style.display = "none"; }, ms);
     }
@@ -529,55 +557,45 @@
       scene.remove(worldGroup);
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
-      scene.background = new THREE.Color(sp.sky);
+
+      // Apply custom image background if set in BG_IMAGES, otherwise use sky color
+      const imgFile = BG_IMAGES[sp.id];
+      if (imgFile) {
+        scene.background = texLoader.load(imgFile, undefined, undefined, () => {
+          scene.background = new THREE.Color(sp.sky);
+        });
+      } else {
+        scene.background = new THREE.Color(sp.sky);
+      }
       scene.fog = new THREE.Fog(sp.sky, 22, 85);
 
       miiAvatars = []; bowlingPinsByLane = []; boxingTarget = null; tennisBall = null;
-      const lw = getLaneWidth();
-      const totalW = lw * numPlayers;
+      const lw = getLaneWidth(), totalW = lw * numPlayers;
 
       if (sp.id === "swimming") {
         const water = new THREE.Mesh(
           new THREE.BoxGeometry(totalW + 2, 0.5, RACE_DISTANCE + 16),
           new THREE.MeshToonMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.9 })
         );
-        water.position.set(0, -0.25, -RACE_DISTANCE / 2 + 2);
-        worldGroup.add(water);
-
+        water.position.set(0, -0.25, -RACE_DISTANCE / 2 + 2); worldGroup.add(water);
         [-totalW / 2 - 1.2, totalW / 2 + 1.2].forEach(dx => {
           const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, RACE_DISTANCE + 18), new THREE.MeshToonMaterial({ color: 0xf8fafc }));
           deck.position.set(dx, 0.1, -RACE_DISTANCE / 2 + 2); worldGroup.add(deck);
         });
-
         for (let i = 0; i < numPlayers; i++) {
-          const lx = getLaneX(i);
           const line = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, RACE_DISTANCE + 4), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-          line.position.set(lx, 0.01, -RACE_DISTANCE / 2); worldGroup.add(line);
+          line.position.set(getLaneX(i), 0.01, -RACE_DISTANCE / 2); worldGroup.add(line);
         }
-        for (let i = 0; i <= numPlayers; i++) {
-          addLaneRope(-totalW / 2 + i * lw, 4, -RACE_DISTANCE - 2, i % 2 === 0 ? 0xff4554 : 0xffb800);
-        }
-        addFinishArch(totalW, -RACE_DISTANCE);
-        addScenery(totalW, "pool");
+        for (let i = 0; i <= numPlayers; i++) addLaneRope(-totalW / 2 + i * lw, 4, -RACE_DISTANCE - 2, i % 2 === 0 ? 0xff4554 : 0xffb800);
+        addFinishArch(totalW, -RACE_DISTANCE); addScenery(totalW, "pool");
       } else if (sp.id === "rowing") {
-        const water = new THREE.Mesh(
-          new THREE.BoxGeometry(totalW + 10, 0.5, RACE_DISTANCE + 20),
-          new THREE.MeshToonMaterial({ color: 0x0284c7 })
-        );
+        const water = new THREE.Mesh(new THREE.BoxGeometry(totalW + 10, 0.5, RACE_DISTANCE + 20), new THREE.MeshToonMaterial({ color: 0x0284c7 }));
         water.position.set(0, -0.25, -RACE_DISTANCE / 2 + 2); worldGroup.add(water);
-
-        for (let i = 0; i <= numPlayers; i++) {
-          addLaneRope(-totalW / 2 + i * lw, 4, -RACE_DISTANCE - 2, 0xffb800);
-        }
-        addFinishArch(totalW, -RACE_DISTANCE);
-        addScenery(totalW, "pool");
+        for (let i = 0; i <= numPlayers; i++) addLaneRope(-totalW / 2 + i * lw, 4, -RACE_DISTANCE - 2, 0xffb800);
+        addFinishArch(totalW, -RACE_DISTANCE); addScenery(totalW, "pool");
       } else if (sp.id === "ski") {
-        const snow = new THREE.Mesh(
-          new THREE.BoxGeometry(totalW + 12, 0.6, RACE_DISTANCE + 22),
-          new THREE.MeshToonMaterial({ color: 0xf8fafc })
-        );
+        const snow = new THREE.Mesh(new THREE.BoxGeometry(totalW + 12, 0.6, RACE_DISTANCE + 22), new THREE.MeshToonMaterial({ color: 0xf8fafc }));
         snow.position.set(0, -0.3, -RACE_DISTANCE / 2 + 2); worldGroup.add(snow);
-
         for (let i = 0; i <= numPlayers; i++) {
           const divX = -totalW / 2 + i * lw;
           for (let z = 4; z >= -RACE_DISTANCE; z -= 6) {
@@ -595,12 +613,10 @@
             gate.position.set(lx, 0.08, z); worldGroup.add(gate);
           }
         }
-        addFinishArch(totalW, -RACE_DISTANCE);
-        addScenery(totalW, "ski");
+        addFinishArch(totalW, -RACE_DISTANCE); addScenery(totalW, "ski");
       } else if (sp.id === "bowling") {
         const baseFloor = new THREE.Mesh(new THREE.BoxGeometry(totalW + 6, 0.4, 50), new THREE.MeshToonMaterial({ color: 0x334155 }));
         baseFloor.position.set(0, -0.35, -12); worldGroup.add(baseFloor);
-
         const pinCoords = [[0,0],[-0.38,0.58],[0.38,0.58],[-0.76,1.16],[0,1.16],[0.76,1.16],[-1.14,1.74],[-0.38,1.74],[0.38,1.74],[1.14,1.74]];
         for (let i = 0; i < numPlayers; i++) {
           const lx = getLaneX(i);
@@ -627,7 +643,6 @@
         const floorColor = sp.id === "boxing" ? 0x1e293b : (sp.id === "climbing" ? 0x64748b : 0x22c55e);
         const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 60), new THREE.MeshToonMaterial({ color: floorColor }));
         floor.position.set(0, -0.25, -18); worldGroup.add(floor);
-
         if (sp.id === "archery") {
           [0xffffff, 0x0f172a, 0x00c3e3, 0xff4554, 0xffb800].forEach((c, idx) => {
             const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - idx * 0.48, 2.6 - idx * 0.48, 0.18, 32), new THREE.MeshToonMaterial({ color: c }));
@@ -655,8 +670,7 @@
       for (let i = 0; i < numPlayers; i++) {
         const av = createMiiAvatar(PLAYER_COLORS[i], sp.id === "rowing");
         av.position.set(getLaneX(i), sp.id === "swimming" ? -0.45 : 0, 2.6);
-        worldGroup.add(av);
-        miiAvatars.push(av);
+        worldGroup.add(av); miiAvatars.push(av);
       }
 
       const camDist = numPlayers >= 3 ? 10.6 : 9.0;
@@ -665,8 +679,8 @@
     }
 
     function finishGame(reasonTitle = "경기 종료") {
-      running = false;
-      clearInterval(timerInterval);
+      running = false; countingDown = false;
+      clearInterval(timerInterval); clearInterval(countdownInterval);
       bowlingResetTimers.forEach(t => clearTimeout(t));
       document.getElementById("finishTitle").textContent = `${selectedSport.name} — ${reasonTitle}`;
 
@@ -678,7 +692,6 @@
           .filter(i => !finishOrder.includes(i))
           .sort((a, b) => playerDists[b] - playerDists[a]);
         rest.forEach(pIdx => ranked.push({ idx: pIdx, label: `${Math.round(playerDists[pIdx])}m` }));
-
         html = ranked.map((r, pos) =>
           `<div style="color:${PLAYER_HEX[r.idx]};">${pos === 0 ? "🥇 " : pos === 1 ? "🥈 " : pos === 2 ? "🥉 " : `${pos + 1}위 `}P${r.idx + 1}: <b>${r.label}</b></div>`
         ).join("");
@@ -690,16 +703,14 @@
           `<div style="color:${r.color};">${idx === 0 ? "🥇 " : `${idx + 1}위 `}${r.name}: <b>${r.score} pts</b></div>`
         ).join("");
       }
-
       document.getElementById("finishScore").innerHTML = html;
       finishModal.style.display = "flex";
       beep(523, 1046, 0.35, "triangle", 0.18);
     }
 
     function triggerPowerAction(playerIdx, power) {
-      if (!running || (cooldowns[playerIdx] || 0) > 0) return;
-      cooldowns[playerIdx] = 36;
-      actionPulses[playerIdx] = 14;
+      if (!running || countingDown || (cooldowns[playerIdx] || 0) > 0) return;
+      cooldowns[playerIdx] = 36; actionPulses[playerIdx] = 14;
 
       const pct = Math.min(100, Math.round(power * 100));
       displayPower = Math.max(displayPower, pct);
@@ -727,9 +738,7 @@
         const target = power >= 0.72 ? 10 : (power >= 0.42 ? 7 : 4);
         let knocked = 0;
         pins.forEach(p => {
-          if (!p.fallen && knocked < target) {
-            p.fallen = true; p.mesh.rotation.x = Math.PI / 2.2; p.mesh.position.y = 0.2; knocked++;
-          }
+          if (!p.fallen && knocked < target) { p.fallen = true; p.mesh.rotation.x = Math.PI / 2.2; p.mesh.position.y = 0.2; knocked++; }
         });
         const remaining = pins.filter(p => !p.fallen).length;
         const pts = Math.round(knocked * 22 * (power >= 0.72 ? 1.3 : 1));
@@ -744,13 +753,12 @@
         playerScores[playerIdx] += pts;
         showCallout(`P${playerIdx + 1} ${tierLabel} +${pts}`, color, 700);
       }
-
       renderScorePills();
       beep(380 + pct * 6, 620 + pct * 8, 0.12, power >= 0.72 ? "sawtooth" : "triangle", 0.11);
     }
 
     window.addEventListener("keydown", (e) => {
-      if (!running) return;
+      if (!running || countingDown) return;
       if (e.code === "Space") triggerPowerAction(0, 0.50);
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") triggerPowerAction(0, 0.92);
       if (e.code === "KeyA" || e.code === "ArrowLeft") playerX = Math.max(-1.0, playerX - 0.3);
@@ -759,7 +767,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      if (!running) { renderer.render(scene, camera); return; }
+      if (!running && !countingDown) { renderer.render(scene, camera); return; }
 
       for (let i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i]--;
       for (let i = 0; i < actionPulses.length; i++) if (actionPulses[i] > 0) actionPulses[i]--;
@@ -769,20 +777,15 @@
       powerLabel.textContent = displayPower >= 72 ? `MAX POWER ${Math.round(displayPower)}%` : `POWER ${Math.round(displayPower)}%`;
 
       const t = performance.now() * 0.006;
-
       let leadDist = 0;
       miiAvatars.forEach((av, idx) => {
-        const baseLX = getLaneX(idx);
-        const pulse = actionPulses[idx] || 0;
+        const baseLX = getLaneX(idx), pulse = actionPulses[idx] || 0;
         const offset = idx === 0 ? playerX * 0.5 : 0;
         av.position.x = THREE.MathUtils.lerp(av.position.x, baseLX + offset, 0.16);
-
         if (selectedSport.isRace) {
-          const targetZ = 2.6 - playerDists[idx];
-          av.position.z = THREE.MathUtils.lerp(av.position.z, targetZ, 0.12);
+          av.position.z = THREE.MathUtils.lerp(av.position.z, 2.6 - playerDists[idx], 0.12);
           if (playerDists[idx] > leadDist) leadDist = playerDists[idx];
         }
-
         if (selectedSport.id === "swimming") {
           av.position.y = -0.45 + Math.sin(t * 3 + idx) * 0.08;
           av.userData.lArm.rotation.x = Math.sin(t * (pulse > 0 ? 10 : 3) + idx) * 1.45;
@@ -794,67 +797,88 @@
         }
       });
 
-      // Camera follows the leading racer down the lane!
       const camDist = numPlayers >= 3 ? 10.6 : 9.0;
       const desiredCamZ = selectedSport.isRace ? (camDist - leadDist) : camDist;
-      const targetCamX = shakePower > 0.01 ? (Math.random() - 0.5) * shakePower : 0;
-      const targetCamY = 4.8 + (shakePower > 0.01 ? (Math.random() - 0.5) * shakePower : 0);
+      camera.position.x = shakePower > 0.01 ? (Math.random() - 0.5) * shakePower : 0;
+      camera.position.y = 4.8 + (shakePower > 0.01 ? (Math.random() - 0.5) * shakePower : 0);
       if (shakePower > 0.01) shakePower *= 0.84;
-
-      camera.position.x = targetCamX;
-      camera.position.y = targetCamY;
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredCamZ, 0.1);
       camera.lookAt(0, 1.2, (selectedSport.isRace ? -leadDist - 6 : -6));
 
-      if (tennisBall) {
+      if (tennisBall && running) {
         tennisBall.position.z += 0.28;
         if (tennisBall.position.z > 4) tennisBall.position.z = -18;
       }
-      if (boxingTarget) {
-        boxingTarget.scale.setScalar((actionPulses[0] || 0) > 0 ? 1.24 : 1);
-      }
+      if (boxingTarget) boxingTarget.scale.setScalar((actionPulses[0] || 0) > 0 ? 1.24 : 1);
 
       if (poseLandmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         camCtx.save(); camCtx.scale(-1, 1); camCtx.drawImage(video, -camCanvas.width, 0, camCanvas.width, camCanvas.height); camCtx.restore();
         const res = poseLandmarker.detectForVideo(video, performance.now());
         if (res.landmarks && res.landmarks.length > 0) {
-          const sorted = res.landmarks
-            .map(lm => ({ lm, nx: 1 - (lm[11].x + lm[12].x) / 2 }))
-            .sort((a, b) => a.nx - b.nx);
-
+          const sorted = res.landmarks.map(lm => ({ lm, nx: 1 - (lm[11].x + lm[12].x) / 2 })).sort((a, b) => a.nx - b.nx);
           for (let i = 0; i < Math.min(numPlayers, sorted.length); i++) {
-            const lm = sorted[i].lm;
-            const prev = prevLandmarks[i];
-            if (prev) {
+            const lm = sorted[i].lm, prev = prevLandmarks[i];
+            if (prev && running && !countingDown) {
               const joints = [11, 12, 15, 16, 25, 26, 27, 28];
               let maxSpd = 0;
-              joints.forEach(j => {
-                if (lm[j] && prev[j]) {
-                  const d = Math.hypot(lm[j].x - prev[j].x, lm[j].y - prev[j].y);
-                  if (d > maxSpd) maxSpd = d;
-                }
-              });
-
+              joints.forEach(j => { if (lm[j] && prev[j]) maxSpd = Math.max(maxSpd, Math.hypot(lm[j].x - prev[j].x, lm[j].y - prev[j].y)); });
               if (i === 0) playerX = Math.max(-1, Math.min(1, ((lm[11].y - lm[12].y) * 12) || 0));
-              if (maxSpd > 0.09) {
-                const power = Math.min(1.0, Math.max(0.25, (maxSpd - 0.045) / 0.16));
-                triggerPowerAction(i, power);
-              }
+              if (maxSpd > 0.09) triggerPowerAction(i, Math.min(1.0, Math.max(0.25, (maxSpd - 0.045) / 0.16)));
             }
             prevLandmarks[i] = lm;
-
             camCtx.fillStyle = PLAYER_HEX[i];
-            camCtx.beginPath();
-            camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 6, 0, Math.PI * 2);
-            camCtx.fill();
+            camCtx.beginPath(); camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 6, 0, Math.PI * 2); camCtx.fill();
           }
         }
       }
-
       renderer.render(scene, camera);
     }
     animate();
+
+    function beginFiveSecondCountdown() {
+      countingDown = true;
+      running = false;
+      let c = 5;
+      countdownOverlay.style.display = "flex";
+      countdownNum.textContent = c;
+      countdownSub.textContent = `${selectedSport.icon} ${selectedSport.name} — 준비하세요!`;
+      beep(520, 480, 0.12, "triangle", 0.14);
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        c--;
+        if (c > 0) {
+          countdownNum.textContent = c;
+          countdownNum.style.animation = "none";
+          void countdownNum.offsetWidth; // trigger reflow
+          countdownNum.style.animation = "pop 0.8s ease-out";
+          beep(c <= 3 ? 660 : 520, c <= 3 ? 600 : 480, 0.12, "triangle", 0.14);
+        } else if (c === 0) {
+          countdownNum.textContent = "GO!";
+          countdownNum.style.animation = "none";
+          void countdownNum.offsetWidth;
+          countdownNum.style.animation = "pop 0.6s ease-out";
+          countdownSub.textContent = "출발!";
+          beep(880, 1320, 0.28, "triangle", 0.2);
+        } else {
+          clearInterval(countdownInterval);
+          countdownOverlay.style.display = "none";
+          countingDown = false;
+          running = true;
+          tickBgm();
+          clearInterval(timerInterval);
+          timerInterval = setInterval(() => {
+            if (!running) return;
+            timeLeft--;
+            timerHud.textContent = `${timeLeft}s`;
+            if (timeLeft <= 10) timerHud.classList.add("urgent");
+            if (timeLeft <= 3 && timeLeft > 0) beep(880, 660, 0.1, "triangle", 0.1);
+            if (timeLeft <= 0) finishGame("시간 종료");
+          }, 1000);
+        }
+      }, 1000);
+    }
 
     async function startGame() {
       startBtn.disabled = true;
@@ -901,27 +925,18 @@
       finishModal.style.display = "none";
       hud.style.display = "flex";
       powerWrap.style.display = "block";
-      running = true;
-      showCallout("GO!", "#00c3e3", 750);
-      tickBgm();
-
-      clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        if (!running) return;
-        timeLeft--;
-        timerHud.textContent = `${timeLeft}s`;
-        if (timeLeft <= 10) timerHud.classList.add("urgent");
-        if (timeLeft <= 3 && timeLeft > 0) beep(880, 660, 0.1, "triangle", 0.1);
-        if (timeLeft <= 0) finishGame("시간 종료");
-      }, 1000);
-
       startBtn.disabled = false;
+
+      beginFiveSecondCountdown();
     }
 
     startBtn.addEventListener("click", startGame);
     document.getElementById("replayBtn").addEventListener("click", startGame);
     const backToMenu = () => {
-      running = false; clearInterval(timerInterval); bowlingResetTimers.forEach(t => clearTimeout(t));
+      running = false; countingDown = false;
+      clearInterval(timerInterval); clearInterval(countdownInterval);
+      bowlingResetTimers.forEach(t => clearTimeout(t));
+      countdownOverlay.style.display = "none";
       hud.style.display = "none"; powerWrap.style.display = "none";
       camPreview.style.display = "none"; finishModal.style.display = "none"; menu.style.display = "flex";
     };
