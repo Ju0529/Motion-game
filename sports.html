@@ -5,135 +5,225 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>MII MOTION SPORTS 3D - 1~4P Power Edition</title>
+  <title>AERO SPORTS 3D — Switch × Apple Edition</title>
   <style>
+    :root {
+      --p1: #ff4554;
+      --p2: #00c3e3;
+      --p3: #2bd576;
+      --p4: #ffb800;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-dark: rgba(15, 23, 42, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --shadow-soft: 0 20px 50px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #e0f7ff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden; background: #f2f4f8;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      letter-spacing: -0.02em;
     }
     video { display: none; }
     #gameCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 
-    /* Wii-style Glossy HUD */
+    /* ================= HUD: Apple Dynamic Island × Switch Joy-Con ================= */
     #hud {
-      position: fixed; top: 10px; left: 14px; right: 14px; z-index: 20;
-      display: none; align-items: center; justify-content: space-between; gap: 8px;
-      pointer-events: none; flex-wrap: wrap;
+      position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+      display: none; align-items: flex-start; justify-content: space-between; gap: 12px;
+      pointer-events: none;
     }
-    .wiiPill {
-      background: linear-gradient(180deg, #ffffff 0%, #e6f4ff 100%);
-      border: 3px solid #38bdf8; border-radius: 999px;
-      padding: 5px 14px; color: #0369a1; font-weight: 900; font-size: 13px;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28); white-space: nowrap;
+    .island {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 18px;
+      color: #ffffff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
     }
-    .hudBtn {
-      pointer-events: auto; cursor: pointer;
-      background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff;
-      border: 3px solid #fff; border-radius: 999px; padding: 5px 12px;
-      font-weight: 900; font-size: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    .sportTag { font-size: 13px; font-weight: 700; opacity: 0.92; display: flex; align-items: center; gap: 6px; }
+    .timerBadge {
+      font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.16); padding: 3px 10px; border-radius: 999px;
     }
+    .timerBadge.urgent { background: #ff4554; color: #fff; animation: pulse 0.55s infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 
-    /* Real-time Speed Power Meter */
+    #playerScorePills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .scoreChip {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px; padding: 6px 14px;
+      color: #0f172a; font-size: 13px; font-weight: 700;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+    .chipDot { width: 9px; height: 9px; border-radius: 50%; }
+    .chipVal { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .hudActions { display: flex; gap: 8px; pointer-events: auto; }
+    .iconBtn {
+      cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(15, 23, 42, 0.56); color: #fff;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .iconBtn:hover { background: rgba(15, 23, 42, 0.78); transform: translateY(-1px); }
+
+    /* Real-time Sleek Power Bar */
     #powerWrap {
-      display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      z-index: 20; width: min(420px, 64vw); background: rgba(15, 23, 42, 0.72);
-      border: 3px solid #fff; border-radius: 999px; padding: 4px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.3); pointer-events: none;
+      display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 20; width: min(380px, 60vw);
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px; padding: 5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22); pointer-events: none;
     }
     #powerFill {
-      width: 0%; height: 18px; border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8 0%, #4ade80 45%, #facc15 75%, #ef4444 100%);
+      width: 0%; height: 14px; border-radius: 999px;
+      background: linear-gradient(90deg, #00c3e3 0%, #2bd576 48%, #ffb800 76%, #ff4554 100%);
       transition: width 0.08s ease-out;
     }
     #powerLabel {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 900; font-size: 12px; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      color: #fff; font-weight: 800; font-size: 10px; letter-spacing: 0.08em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
     }
 
-    /* Action Callout Banner */
+    /* Callout Pill */
     #callout {
-      display: none; position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-      z-index: 22; padding: 8px 26px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.95); border: 4px solid #fbbf24;
-      color: #b45309; font-size: clamp(18px, 3.2vw, 28px); font-weight: 900;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.2); pointer-events: none; white-space: nowrap;
+      display: none; position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      z-index: 22; padding: 8px 22px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: #0f172a; font-size: clamp(16px, 2.8vw, 22px); font-weight: 800;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); pointer-events: none; white-space: nowrap;
     }
 
-    /* Mini Camera Preview */
+    /* Camera PIP */
     #camPreview {
-      display: none; position: fixed; bottom: 12px; right: 14px; z-index: 20;
-      width: 132px; height: 84px; border: 4px solid #fff; border-radius: 14px;
-      overflow: hidden; background: #000; box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+      display: none; position: fixed; bottom: 18px; right: 18px; z-index: 20;
+      width: 136px; height: 86px; border-radius: 18px; overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.75); background: #0f172a;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
     #camCanvas { width: 100%; height: 100%; display: block; }
 
-    /* Wii Channel Menu Overlay */
+    /* ================= MENU: Apple visionOS × Switch Home ================= */
     #menu {
       position: fixed; inset: 0; z-index: 30;
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      overflow-y: auto; padding: 16px 16px 32px;
-      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #f0fdf4 100%);
+      overflow-y: auto; padding: 28px 20px 44px;
+      background:
+        radial-gradient(circle at 12% 16%, rgba(255, 69, 84, 0.18), transparent 42%),
+        radial-gradient(circle at 88% 14%, rgba(0, 195, 227, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(43, 213, 118, 0.14), transparent 48%),
+        #f3f5f9;
       text-align: center;
     }
-    .wiiLogo {
-      font-size: clamp(26px, 5vw, 42px); font-weight: 900; color: #0284c7;
-      letter-spacing: 1px; margin: 4px 0 6px;
-      text-shadow: 0 3px 0 #fff, 0 6px 16px rgba(2, 132, 199, 0.25);
+    .brandRow {
+      display: inline-flex; align-items: center; gap: 10px;
+      margin-bottom: 6px;
     }
-    .subTitle { font-size: 13px; font-weight: 800; color: #475569; margin-bottom: 12px; }
-
-    .topControls {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px;
+    .joyDot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .logo {
+      font-size: clamp(26px, 4.8vw, 40px); font-weight: 800; color: #0f172a;
+      letter-spacing: -0.04em;
     }
-    .pillBtn {
-      padding: 8px 16px; border-radius: 999px; border: 3px solid #fff;
-      background: #e2e8f0; color: #334155; font-weight: 900; font-size: 13px; cursor: pointer;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
-    }
-    .pillBtn.active {
-      background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff;
-      box-shadow: 0 0 0 3px #bae6fd, 0 4px 12px rgba(2,132,199,0.35);
+    .subTitle {
+      font-size: 13px; font-weight: 500; color: #475569; margin-bottom: 20px;
     }
 
+    /* Segmented Player Control (Apple style) */
+    .segmented {
+      display: inline-flex; padding: 4px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      margin-bottom: 22px; gap: 2px;
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .segBtn {
+      padding: 8px 18px; border-radius: 999px; border: none; background: transparent;
+      color: #475569; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .segBtn.active {
+      background: #ffffff; color: #0f172a;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 9 Sports Glass Grid */
     .grid {
-      width: 100%; max-width: 920px;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px; margin-bottom: 16px;
+      width: 100%; max-width: 960px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px; margin-bottom: 26px;
     }
     .sportCard {
-      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-      border: 3px solid #cbd5e1; border-radius: 20px; padding: 12px 8px;
-      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      position: relative; text-align: left;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 22px; padding: 16px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
     }
-    .sportCard:hover, .sportCard.active {
-      transform: translateY(-3px); border-color: #0ea5e9;
-      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
-      box-shadow: 0 0 0 3px #7dd3fc, 0 8px 18px rgba(2, 132, 199, 0.22);
+    .sportCard:hover { transform: translateY(-4px); box-shadow: var(--shadow-soft); }
+    .sportCard.active {
+      background: #ffffff;
+      border-color: #00c3e3;
+      box-shadow: 0 0 0 3px rgba(0, 195, 227, 0.22), var(--shadow-soft);
     }
-    .sportIcon { font-size: 32px; margin-bottom: 4px; }
-    .sportName { font-size: 14px; font-weight: 900; color: #0f172a; }
-    .sportHint { font-size: 11px; font-weight: 700; color: #64748b; margin-top: 2px; }
+    .cardTop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sportIcon {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+      background: rgba(15, 23, 42, 0.05);
+    }
+    .laneBadge {
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: rgba(0, 195, 227, 0.14); color: #0284c7;
+    }
+    .sportName { font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+    .sportHint { font-size: 12px; font-weight: 500; color: #64748b; line-height: 1.35; }
 
     #startBtn {
-      padding: 15px 46px; font-size: 20px; font-weight: 900; color: #fff;
-      border: 4px solid #fff; border-radius: 999px; cursor: pointer;
-      background: linear-gradient(180deg, #fb7185, #e11d48);
-      box-shadow: 0 6px 0 #9f1239, 0 10px 24px rgba(225, 29, 72, 0.35);
+      padding: 15px 46px; font-size: 16px; font-weight: 800; color: #fff;
+      border: none; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(135deg, #ff4554 0%, #ff6b4a 100%);
+      box-shadow: 0 12px 28px rgba(255, 69, 84, 0.34);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    #status { margin-top: 8px; font-size: 13px; font-weight: 800; color: #0369a1; }
+    #startBtn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(255, 69, 84, 0.42); }
+    #startBtn:active { transform: scale(0.97); }
+    #status { margin-top: 10px; font-size: 12px; font-weight: 600; color: #64748b; }
 
+    /* Finish Modal */
     #finishModal {
       display: none; position: fixed; inset: 0; z-index: 40;
-      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
     }
     .finishCard {
-      background: #fff; border: 5px solid #38bdf8; border-radius: 28px;
-      padding: 28px 36px; max-width: 440px; width: 100%;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #fff; border-radius: 30px;
+      padding: 32px 34px; max-width: 440px; width: 100%;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+    .modalBtn {
+      padding: 12px 24px; border-radius: 999px; border: none;
+      font-weight: 800; font-size: 14px; cursor: pointer; color: #fff;
     }
   </style>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -142,17 +232,19 @@
   <canvas id="gameCanvas"></canvas>
 
   <div id="hud">
-    <div class="wiiPill" id="sportHud">🏊 SWIMMING</div>
-    <div class="wiiPill" id="progressHud">0%</div>
-    <div id="playerScorePills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-    <div style="display:flex; gap:6px;">
-      <button class="hudBtn" id="bgmBtn">🔊 BGM</button>
-      <button class="hudBtn" id="homeBtn">🏠 MENU</button>
-      <button class="hudBtn" id="fsBtn">⛶ FULL</button>
+    <div class="island">
+      <div class="sportTag" id="sportHud">🏊 수영</div>
+      <div class="timerBadge" id="timerHud">60s</div>
+    </div>
+    <div id="playerScorePills"></div>
+    <div class="hudActions">
+      <button class="iconBtn" id="bgmBtn">🔊</button>
+      <button class="iconBtn" id="homeBtn">MENU</button>
+      <button class="iconBtn" id="fsBtn">FULL</button>
     </div>
   </div>
 
-  <div id="callout">READY!</div>
+  <div id="callout">READY</div>
 
   <div id="powerWrap">
     <div id="powerFill"></div>
@@ -162,29 +254,33 @@
   <div id="camPreview"><canvas id="camCanvas"></canvas></div>
 
   <div id="menu">
-    <div class="wiiLogo">🎮 MII MOTION SPORTS 3D</div>
-    <div class="subTitle">1~4인 가족 TV 모션 파티 · 빠르게 움직일수록 파워와 점수가 UP! (PC: Space 약 / Shift 강)</div>
+    <div class="brandRow">
+      <span class="joyDot" style="background:var(--p1);"></span>
+      <span class="logo">Aero Sports 3D</span>
+      <span class="joyDot" style="background:var(--p2);"></span>
+    </div>
+    <div class="subTitle">1–4인 모션 스포츠 · 전용 레인 & 속도 연동 파워 (PC 테스트: Space / Shift / A / D)</div>
 
-    <div class="topControls">
-      <button class="pillBtn active" data-p="1">1인용</button>
-      <button class="pillBtn" data-p="2">2인용</button>
-      <button class="pillBtn" data-p="3">3인용</button>
-      <button class="pillBtn" data-p="4">4인용</button>
+    <div class="segmented" id="playerSeg">
+      <button class="segBtn active" data-p="1">1P</button>
+      <button class="segBtn" data-p="2">2P</button>
+      <button class="segBtn" data-p="3">3P</button>
+      <button class="segBtn" data-p="4">4P</button>
     </div>
 
     <div class="grid" id="sportGrid"></div>
 
-    <button id="startBtn">▶ START GAME</button>
+    <button id="startBtn">60초 게임 시작</button>
     <div id="status"></div>
   </div>
 
   <div id="finishModal">
     <div class="finishCard">
-      <div style="font-size:48px;">🏆</div>
-      <div style="font-size:26px; font-weight:900; color:#0284c7; margin:6px 0;" id="finishTitle">GAME CLEAR!</div>
-      <div style="font-size:16px; font-weight:800; color:#334155; margin-bottom:18px;" id="finishScore"></div>
-      <button id="replayBtn" style="padding:12px 26px; border-radius:999px; border:3px solid #fff; background:#0ea5e9; color:#fff; font-weight:900; font-size:15px; cursor:pointer;">🔁 다시 하기</button>
-      <button id="backMenuBtn" style="margin-left:8px; padding:12px 26px; border-radius:999px; border:3px solid #fff; background:#64748b; color:#fff; font-weight:900; font-size:15px; cursor:pointer;">🏠 종목 선택</button>
+      <div style="font-size:44px; margin-bottom:4px;">🏆</div>
+      <div style="font-size:24px; font-weight:800; color:#0f172a; margin-bottom:14px;" id="finishTitle">TIME UP</div>
+      <div style="font-size:16px; font-weight:700; color:#334155; margin-bottom:24px; line-height:1.9;" id="finishScore"></div>
+      <button class="modalBtn" id="replayBtn" style="background:linear-gradient(135deg,#00c3e3,#0284c7);">다시 하기</button>
+      <button class="modalBtn" id="backMenuBtn" style="background:#0f172a; margin-left:8px;">종목 선택</button>
     </div>
   </div>
 
@@ -193,16 +289,20 @@
   <script type="module">
     import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
+    const GAME_DURATION = 60;
+    const PLAYER_COLORS = [0xff4554, 0x00c3e3, 0x2bd576, 0xffb800];
+    const PLAYER_HEX = ["#ff4554", "#00c3e3", "#2bd576", "#ffb800"];
+
     const SPORTS = [
-      { id: "swimming", icon: "🏊", name: "수영 (Swimming)", hint: "팔·다리 빠르게 저으면 가속!", sky: 0x38bdf8, floor: 0x0ea5e9 },
-      { id: "archery",  icon: "🏹", name: "양궁 (Archery)",  hint: "힘껏 당겼다 쏘면 고득점!", sky: 0x86efac, floor: 0x4ade80 },
-      { id: "rowing",   icon: "🚣", name: "노 젓기 (Rowing)", hint: "강하게 당길수록 부스터!", sky: 0x67e8f9, floor: 0x0284c7 },
-      { id: "boxing",   icon: "🥊", name: "권투 (Boxing)",   hint: "빠른 펀치 = 강펀치!", sky: 0xfca5a5, floor: 0x334155 },
-      { id: "tennis",   icon: "🎾", name: "테니스 (Tennis)", hint: "빠른 스윙 = 파워 스매시!", sky: 0x93c5fd, floor: 0x16a34a },
-      { id: "tug",      icon: "🪢", name: "줄다리기 (Tug)",  hint: "몸·팔 반동으로 힘껏 당기기", sky: 0xfde68a, floor: 0xd97706 },
-      { id: "climbing", icon: "🧗", name: "등산 (Climbing)", hint: "빠르게 팔 올려 정상 정복", sky: 0xc4b5fd, floor: 0x78716c },
-      { id: "ski",      icon: "⛷️", name: "스키/보드 (Ski)", hint: "어깨 빠르게 기울여 턴!", sky: 0xe0f2fe, floor: 0xf8fafc },
-      { id: "bowling",  icon: "🎳", name: "볼링 (Bowling)",  hint: "스윙 속도가 빠르면 스트라이크!", sky: 0xfed7aa, floor: 0xf59e0b }
+      { id: "swimming", icon: "🏊", name: "수영", hint: "전용 레인·부표 로프 자유형 대결", sky: 0xdff6ff, badge: "LANE" },
+      { id: "rowing",   icon: "🚣", name: "노 젓기", hint: "전용 물길 보트 가속 레이스", sky: 0xd7f3fa, badge: "LANE" },
+      { id: "ski",      icon: "⛷️", name: "스키 / 보드", hint: "개별 슬로프 게이트 활강", sky: 0xeaf4ff, badge: "LANE" },
+      { id: "bowling",  icon: "🎳", name: "볼링", hint: "개인별 우드 레인 & 10핀 세트", sky: 0xf4eee6, badge: "LANE" },
+      { id: "archery",  icon: "🏹", name: "양궁", hint: "힘껏 당겼다 쏘는 정밀 과녁", sky: 0xe6f7ed, badge: "TARGET" },
+      { id: "boxing",   icon: "🥊", name: "권투", hint: "빠른 펀치 = 강타 콤보", sky: 0xfceaea, badge: "RING" },
+      { id: "tennis",   icon: "🎾", name: "테니스", hint: "빠른 스윙 파워 스매시", sky: 0xeaf6ee, badge: "COURT" },
+      { id: "tug",      icon: "🪢", name: "줄다리기", hint: "온몸 반동으로 줄 당기기", sky: 0xfbf4e4, badge: "POWER" },
+      { id: "climbing", icon: "🧗", name: "등산", hint: "양손 교차 홀드 클라이밍", sky: 0xeeeafd, badge: "WALL" }
     ];
 
     let selectedSport = SPORTS[0];
@@ -210,12 +310,14 @@
     let running = false;
     let poseLandmarker = null;
     let lastVideoTime = -1;
+    let timeLeft = GAME_DURATION;
+    let timerInterval = null;
 
     const menu = document.getElementById("menu");
     const sportGrid = document.getElementById("sportGrid");
     const hud = document.getElementById("hud");
     const sportHud = document.getElementById("sportHud");
-    const progressHud = document.getElementById("progressHud");
+    const timerHud = document.getElementById("timerHud");
     const playerScorePills = document.getElementById("playerScorePills");
     const callout = document.getElementById("callout");
     const powerWrap = document.getElementById("powerWrap");
@@ -229,10 +331,17 @@
     const statusEl = document.getElementById("status");
     const finishModal = document.getElementById("finishModal");
 
+    // Populate Glass Cards
     SPORTS.forEach((sp, i) => {
       const card = document.createElement("div");
       card.className = "sportCard" + (i === 0 ? " active" : "");
-      card.innerHTML = `<div class="sportIcon">${sp.icon}</div><div class="sportName">${sp.name}</div><div class="sportHint">${sp.hint}</div>`;
+      card.innerHTML = `
+        <div class="cardTop">
+          <div class="sportIcon">${sp.icon}</div>
+          <span class="laneBadge">${sp.badge}</span>
+        </div>
+        <div class="sportName">${sp.name}</div>
+        <div class="sportHint">${sp.hint}</div>`;
       card.addEventListener("click", () => {
         document.querySelectorAll(".sportCard").forEach(c => c.classList.remove("active"));
         card.classList.add("active");
@@ -241,9 +350,9 @@
       sportGrid.appendChild(card);
     });
 
-    document.querySelectorAll(".pillBtn").forEach(btn => {
+    document.querySelectorAll(".segBtn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".pillBtn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".segBtn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         numPlayers = Number(btn.dataset.p);
       });
@@ -252,7 +361,7 @@
     // Audio
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let bgmOn = true, bgmStep = 0;
-    function beep(f1, f2, dur, type = "sine", vol = 0.14) {
+    function beep(f1, f2, dur, type = "sine", vol = 0.13) {
       if (audioCtx.state === "suspended") audioCtx.resume();
       const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
       osc.type = type; osc.frequency.setValueAtTime(f1, audioCtx.currentTime);
@@ -260,18 +369,18 @@
       g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
       osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + dur);
     }
-    const wiiMelody = [523.3, 659.3, 784, 659.3, 880, 784, 659.3, 0, 587.3, 698.5, 880, 784, 659.3, 587.3, 523.3, 0];
+    const melody = [523.3, 659.3, 784, 659.3, 880, 784, 659.3, 0, 587.3, 698.5, 880, 784, 659.3, 587.3, 523.3, 0];
     function tickBgm() {
       if (!running) return;
       if (bgmOn && audioCtx.state === "running") {
-        const n = wiiMelody[bgmStep % wiiMelody.length];
-        if (n > 0) beep(n, n * 1.02, 0.11, "triangle", 0.055);
+        const n = melody[bgmStep % melody.length];
+        if (n > 0) beep(n, n * 1.01, 0.1, "triangle", 0.048);
         bgmStep++;
       }
       setTimeout(tickBgm, 175);
     }
     document.getElementById("bgmBtn").addEventListener("click", (e) => {
-      bgmOn = !bgmOn; e.target.textContent = bgmOn ? "🔊 BGM" : "🔇 OFF";
+      bgmOn = !bgmOn; e.target.textContent = bgmOn ? "🔊" : "🔇";
     });
 
     async function goFullscreen() {
@@ -281,61 +390,120 @@
     }
     document.getElementById("fsBtn").addEventListener("click", goFullscreen);
 
-    // Three.js Scene
+    // Three.js Renderer
     const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gameCanvas"), antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xbae6fd, 1.15));
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 160);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.25));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(8, 16, 10);
+    dirLight.position.set(10, 20, 12);
     scene.add(dirLight);
 
     let worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
-    const PLAYER_COLORS = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15];
-    const PLAYER_HEX = ["#ef4444", "#3b82f6", "#22c55e", "#eab308"];
+    function getLaneWidth() {
+      return numPlayers === 1 ? 4.4 : (numPlayers === 2 ? 3.8 : (numPlayers === 3 ? 3.2 : 2.8));
+    }
+    function getLaneX(idx) {
+      const lw = getLaneWidth();
+      return (idx - (numPlayers - 1) / 2) * lw;
+    }
 
-    function createMiiAvatar(colorHex) {
+    // Detailed Floating Buoy Lane Rope (Swimming & Rowing)
+    function addLaneRope(xPos, zStart, zEnd, primaryColor = 0xff4554) {
+      const group = new THREE.Group();
+      const length = Math.abs(zEnd - zStart);
+      const midZ = (zStart + zEnd) / 2;
+
+      const cable = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, length, 8),
+        new THREE.MeshBasicMaterial({ color: 0x334155 })
+      );
+      cable.rotation.x = Math.PI / 2;
+      cable.position.set(xPos, 0.1, midZ);
+      group.add(cable);
+
+      const buoyGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.24, 10);
+      buoyGeo.rotateX(Math.PI / 2);
+      const matWhite = new THREE.MeshToonMaterial({ color: 0xffffff });
+      const matColor = new THREE.MeshToonMaterial({ color: primaryColor });
+      const matBlue  = new THREE.MeshToonMaterial({ color: 0x00c3e3 });
+
+      const step = 0.55;
+      let count = 0;
+      for (let z = zStart; z >= zEnd; z -= step) {
+        const mat = count % 3 === 0 ? matColor : (count % 3 === 1 ? matWhite : matBlue);
+        const b = new THREE.Mesh(buoyGeo, mat);
+        b.position.set(xPos, 0.1, z);
+        group.add(b);
+        count++;
+      }
+      worldGroup.add(group);
+    }
+
+    function createMiiAvatar(colorHex, inBoat = false) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.85, 8, 16), new THREE.MeshToonMaterial({ color: colorHex }));
-      body.position.y = 0.9; g.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), new THREE.MeshToonMaterial({ color: 0xffdfc4 }));
-      head.position.y = 1.95; g.add(head);
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat); lEye.position.set(-0.15, 1.98, 0.39);
-      const rEye = lEye.clone(); rEye.position.x = 0.15;
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.78, 8, 16), new THREE.MeshToonMaterial({ color: colorHex }));
+      body.position.y = 0.85; g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), new THREE.MeshToonMaterial({ color: 0xffdfc4 }));
+      head.position.y = 1.82; g.add(head);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); lEye.position.set(-0.14, 1.85, 0.36);
+      const rEye = lEye.clone(); rEye.position.x = 0.14;
       g.add(lEye, rEye);
-      const lArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.55, 6, 10), new THREE.MeshToonMaterial({ color: 0xffdfc4 }));
-      lArm.position.set(-0.62, 1.1, 0);
-      const rArm = lArm.clone(); rArm.position.x = 0.62;
+
+      const lArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.5, 6, 10), new THREE.MeshToonMaterial({ color: 0xffdfc4 }));
+      lArm.position.set(-0.56, 1.05, 0);
+      const rArm = lArm.clone(); rArm.position.x = 0.56;
       g.add(lArm, rArm);
+
+      if (inBoat) {
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.32, 2.8),
+          new THREE.MeshToonMaterial({ color: colorHex })
+        );
+        hull.position.set(0, 0.16, 0);
+        const nose = new THREE.Mesh(
+          new THREE.ConeGeometry(0.48, 0.9, 6),
+          new THREE.MeshToonMaterial({ color: 0xffffff })
+        );
+        nose.rotation.x = -Math.PI / 2;
+        nose.position.set(0, 0.16, -1.85);
+        g.add(hull, nose);
+      }
+
       g.userData = { lArm, rArm, head, body };
       return g;
     }
 
-    let playerScores = [], progress = 0, playerX = 0, actionPulse = 0, displayPower = 0;
+    let playerScores = [], playerX = 0, actionPulses = [], displayPower = 0;
     let shakePower = 0;
-    let miiAvatars = [], interactiveObjects = [];
-    let prevLandmarks = [];
-    let cooldowns = [];
+    let miiAvatars = [], bowlingPinsByLane = [], gates = [], boxingTarget = null, tennisBall = null;
+    let prevLandmarks = [], cooldowns = [], bowlingResetTimers = [];
 
     function renderScorePills() {
       playerScorePills.innerHTML = playerScores.map((sc, i) =>
-        `<div class="wiiPill" style="border-color:${PLAYER_HEX[i]}; color:${PLAYER_HEX[i]};">P${i + 1}: ${sc}</div>`
+        `<div class="scoreChip"><span class="chipDot" style="background:${PLAYER_HEX[i]};"></span>P${i + 1} <span class="chipVal">${sc}</span></div>`
       ).join("");
     }
 
-    function showCallout(text, color = "#b45309", ms = 700) {
+    function showCallout(text, color = "#0f172a", ms = 720) {
       callout.textContent = text;
-      callout.style.borderColor = color;
       callout.style.color = color;
       callout.style.display = "block";
       clearTimeout(callout._t);
       callout._t = setTimeout(() => { callout.style.display = "none"; }, ms);
+    }
+
+    function resetBowlingLane(laneIdx) {
+      const pins = bowlingPinsByLane[laneIdx];
+      if (!pins) return;
+      pins.forEach(p => { p.fallen = false; p.mesh.rotation.x = 0; p.mesh.position.y = 0.65; });
     }
 
     function buildSportScene(sp) {
@@ -343,132 +511,218 @@
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
       scene.background = new THREE.Color(sp.sky);
-      scene.fog = new THREE.Fog(sp.sky, 18, 65);
-      interactiveObjects = []; miiAvatars = [];
+      scene.fog = new THREE.Fog(sp.sky, 20, 72);
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.6, 80), new THREE.MeshToonMaterial({ color: sp.floor }));
-      floor.position.set(0, -0.3, -25); worldGroup.add(floor);
+      miiAvatars = []; bowlingPinsByLane = []; gates = []; boxingTarget = null; tennisBall = null;
+      const lw = getLaneWidth();
+      const totalW = lw * numPlayers;
 
-      if (sp.id === "swimming" || sp.id === "rowing") {
-        for (let lx = -6; lx <= 6; lx += 4) {
-          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 70, 8), new THREE.MeshToonMaterial({ color: 0xfef08a }));
-          rope.rotation.x = Math.PI / 2; rope.position.set(lx, 0.1, -25); worldGroup.add(rope);
+      if (sp.id === "swimming") {
+        // Pool water floor
+        const water = new THREE.Mesh(
+          new THREE.BoxGeometry(totalW + 2, 0.5, 68),
+          new THREE.MeshToonMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.88 })
+        );
+        water.position.set(0, -0.25, -22);
+        worldGroup.add(water);
+
+        // Pool side decks
+        [-totalW / 2 - 1.2, totalW / 2 + 1.2].forEach(dx => {
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 70), new THREE.MeshToonMaterial({ color: 0xf8fafc }));
+          deck.position.set(dx, 0.1, -22); worldGroup.add(deck);
+        });
+
+        // Individual lane black bottom T-lines + floating buoy ropes between EVERY lane
+        for (let i = 0; i < numPlayers; i++) {
+          const lx = getLaneX(i);
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 58), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+          line.position.set(lx, 0.01, -21); worldGroup.add(line);
+          const tBar = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+          tBar.position.set(lx, 0.01, -48); worldGroup.add(tBar);
         }
-      } else if (sp.id === "archery") {
-        [0xffffff, 0x0f172a, 0x38bdf8, 0xef4444, 0xfacc15].forEach((c, idx) => {
-          const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - idx * 0.48, 2.6 - idx * 0.48, 0.18, 32), new THREE.MeshToonMaterial({ color: c }));
-          ring.rotation.x = Math.PI / 2; ring.position.set(0, 2.8, -14 - idx * 0.02); worldGroup.add(ring);
-        });
-      } else if (sp.id === "bowling") {
-        const pinCoords = [[0,0],[-0.6,1],[0.6,1],[-1.2,2],[0,2],[1.2,2],[-1.8,3],[-0.6,3],[0.6,3],[1.8,3]];
-        pinCoords.forEach(([px, pz]) => {
-          const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 1.3, 12), new THREE.MeshToonMaterial({ color: 0xffffff }));
-          pin.position.set(px, 0.65, -14 - pz);
-          const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.16, 12), new THREE.MeshToonMaterial({ color: 0xef4444 }));
-          stripe.position.y = 0.25; pin.add(stripe);
-          worldGroup.add(pin);
-          interactiveObjects.push({ mesh: pin, type: "pin", fallen: false });
-        });
+        for (let i = 0; i <= numPlayers; i++) {
+          const ropeX = -totalW / 2 + i * lw;
+          addLaneRope(ropeX, 6, -50, i % 2 === 0 ? 0xff4554 : 0xffb800);
+        }
+      } else if (sp.id === "rowing") {
+        const water = new THREE.Mesh(
+          new THREE.BoxGeometry(totalW + 6, 0.5, 76),
+          new THREE.MeshToonMaterial({ color: 0x0284c7 })
+        );
+        water.position.set(0, -0.25, -26); worldGroup.add(water);
+
+        for (let i = 0; i <= numPlayers; i++) {
+          const ropeX = -totalW / 2 + i * lw;
+          addLaneRope(ropeX, 6, -56, 0xffb800);
+        }
       } else if (sp.id === "ski") {
-        for (let i = 0; i < 8; i++) {
-          const gate = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.16, 10, 24, Math.PI), new THREE.MeshToonMaterial({ color: i % 2 ? 0xef4444 : 0x3b82f6 }));
-          gate.position.set((Math.random() - 0.5) * 8, 0.1, -12 - i * 8);
-          worldGroup.add(gate); interactiveObjects.push({ mesh: gate, type: "gate" });
+        const snow = new THREE.Mesh(
+          new THREE.BoxGeometry(totalW + 4, 0.6, 80),
+          new THREE.MeshToonMaterial({ color: 0xf8fafc })
+        );
+        snow.position.set(0, -0.3, -28); worldGroup.add(snow);
+
+        // Lane divider poles & colored track strips
+        for (let i = 0; i <= numPlayers; i++) {
+          const divX = -totalW / 2 + i * lw;
+          for (let z = 4; z >= -52; z -= 6) {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 8), new THREE.MeshToonMaterial({ color: 0xff4554 }));
+            pole.position.set(divX, 0.6, z); worldGroup.add(pole);
+          }
         }
-      } else if (sp.id === "boxing") {
-        const target = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 20), new THREE.MeshToonMaterial({ color: 0xef4444 }));
-        target.position.set(0, 2.2, -3.5); worldGroup.add(target);
-        interactiveObjects.push({ mesh: target, type: "bag" });
-      } else if (sp.id === "tennis") {
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshToonMaterial({ color: 0xd9f99d }));
-        ball.position.set(0, 2.0, -16); worldGroup.add(ball);
-        interactiveObjects.push({ mesh: ball, type: "ball", vz: 0.28 });
-      } else if (sp.id === "tug") {
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 18, 10), new THREE.MeshToonMaterial({ color: 0xfef08a }));
-        rope.rotation.z = Math.PI / 2; rope.position.set(0, 1.3, -1); worldGroup.add(rope);
-        const flag = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.1), new THREE.MeshToonMaterial({ color: 0xef4444 }));
-        flag.position.set(0, 1.6, -1); worldGroup.add(flag);
-        interactiveObjects.push({ mesh: flag, type: "flag" });
-      } else if (sp.id === "climbing") {
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(10, 24, 1), new THREE.MeshToonMaterial({ color: 0x64748b }));
-        wall.position.set(0, 10, -4); worldGroup.add(wall);
-        for (let i = 0; i < 14; i++) {
-          const hold = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 0.4), new THREE.MeshToonMaterial({ color: i % 2 ? 0xfacc15 : 0xf43f5e }));
-          hold.position.set((Math.random() - 0.5) * 6, 1 + i * 1.4, -3.4); worldGroup.add(hold);
+        // Individual slalom gates per player lane
+        for (let i = 0; i < numPlayers; i++) {
+          const lx = getLaneX(i);
+          for (let k = 0; k < 5; k++) {
+            const gate = new THREE.Mesh(
+              new THREE.TorusGeometry(lw * 0.32, 0.12, 8, 20, Math.PI),
+              new THREE.MeshToonMaterial({ color: k % 2 === 0 ? PLAYER_COLORS[i] : 0x0f172a })
+            );
+            gate.position.set(lx, 0.08, -10 - k * 11);
+            worldGroup.add(gate);
+            gates.push({ mesh: gate, laneX: lx });
+          }
+        }
+      } else if (sp.id === "bowling") {
+        const baseFloor = new THREE.Mesh(new THREE.BoxGeometry(totalW + 6, 0.4, 50), new THREE.MeshToonMaterial({ color: 0x334155 }));
+        baseFloor.position.set(0, -0.35, -12); worldGroup.add(baseFloor);
+
+        const pinCoords = [[0,0],[-0.38,0.58],[0.38,0.58],[-0.76,1.16],[0,1.16],[0.76,1.16],[-1.14,1.74],[-0.38,1.74],[0.38,1.74],[1.14,1.74]];
+
+        for (let i = 0; i < numPlayers; i++) {
+          const lx = getLaneX(i);
+          // Wood lane surface
+          const lane = new THREE.Mesh(
+            new THREE.BoxGeometry(lw * 0.72, 0.18, 30),
+            new THREE.MeshToonMaterial({ color: 0xdeb887 })
+          );
+          lane.position.set(lx, 0, -9); worldGroup.add(lane);
+
+          // Foul line
+          const foul = new THREE.Mesh(new THREE.BoxGeometry(lw * 0.72, 0.2, 0.14), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+          foul.position.set(lx, 0.01, 0.6); worldGroup.add(foul);
+
+          // Gutters / Dividers
+          [-lw * 0.42, lw * 0.42].forEach(gx => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 30), new THREE.MeshToonMaterial({ color: PLAYER_COLORS[i] }));
+            rail.position.set(lx + gx, 0.04, -9); worldGroup.add(rail);
+          });
+
+          // Separate 10-pin set per player
+          const pins = [];
+          pinCoords.forEach(([px, pz]) => {
+            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 1.15, 12), new THREE.MeshToonMaterial({ color: 0xffffff }));
+            pin.position.set(lx + px, 0.65, -16 - pz);
+            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.14, 12), new THREE.MeshToonMaterial({ color: 0xff4554 }));
+            stripe.position.y = 0.22; pin.add(stripe);
+            worldGroup.add(pin);
+            pins.push({ mesh: pin, fallen: false });
+          });
+          bowlingPinsByLane.push(pins);
+        }
+      } else {
+        // Non-lane sports (clean bright arena floor)
+        const floorColor = sp.id === "boxing" ? 0x1e293b : (sp.id === "climbing" ? 0x64748b : 0x22c55e);
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 60), new THREE.MeshToonMaterial({ color: floorColor }));
+        floor.position.set(0, -0.25, -18); worldGroup.add(floor);
+
+        if (sp.id === "archery") {
+          [0xffffff, 0x0f172a, 0x00c3e3, 0xff4554, 0xffb800].forEach((c, idx) => {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - idx * 0.48, 2.6 - idx * 0.48, 0.18, 32), new THREE.MeshToonMaterial({ color: c }));
+            ring.rotation.x = Math.PI / 2; ring.position.set(0, 2.8, -14 - idx * 0.02); worldGroup.add(ring);
+          });
+        } else if (sp.id === "boxing") {
+          boxingTarget = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 20), new THREE.MeshToonMaterial({ color: 0xff4554 }));
+          boxingTarget.position.set(0, 2.2, -3.5); worldGroup.add(boxingTarget);
+        } else if (sp.id === "tennis") {
+          tennisBall = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshToonMaterial({ color: 0xd9f99d }));
+          tennisBall.position.set(0, 2.0, -16); worldGroup.add(tennisBall);
+        } else if (sp.id === "tug") {
+          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 18, 10), new THREE.MeshToonMaterial({ color: 0xffb800 }));
+          rope.rotation.z = Math.PI / 2; rope.position.set(0, 1.3, -1); worldGroup.add(rope);
+        } else if (sp.id === "climbing") {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(10, 24, 1), new THREE.MeshToonMaterial({ color: 0x475569 }));
+          wall.position.set(0, 10, -4); worldGroup.add(wall);
+          for (let i = 0; i < 14; i++) {
+            const hold = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 0.4), new THREE.MeshToonMaterial({ color: i % 2 ? 0xffb800 : 0xff4554 }));
+            hold.position.set((Math.random() - 0.5) * 6, 1 + i * 1.4, -3.4); worldGroup.add(hold);
+          }
         }
       }
 
+      // Place each player avatar inside their dedicated lane
       for (let i = 0; i < numPlayers; i++) {
-        const av = createMiiAvatar(PLAYER_COLORS[i % PLAYER_COLORS.length]);
-        av.position.set((i - (numPlayers - 1) / 2) * 2.2, 0, 2.5);
-        worldGroup.add(av); miiAvatars.push(av);
+        const av = createMiiAvatar(PLAYER_COLORS[i], sp.id === "rowing");
+        av.position.set(getLaneX(i), sp.id === "swimming" ? -0.45 : 0, 2.6);
+        worldGroup.add(av);
+        miiAvatars.push(av);
       }
 
-      camera.position.set(0, 4.4, 8.8);
-      camera.lookAt(0, 1.8, -4);
+      const camDist = numPlayers >= 3 ? 10.6 : 9.0;
+      camera.position.set(0, 4.6, camDist);
+      camera.lookAt(0, 1.2, -6);
+    }
+
+    function finishGame() {
+      running = false;
+      clearInterval(timerInterval);
+      bowlingResetTimers.forEach(t => clearTimeout(t));
+      document.getElementById("finishTitle").textContent = `${selectedSport.name} 종료`;
+      const ranked = playerScores
+        .map((s, i) => ({ name: `P${i + 1}`, score: s, color: PLAYER_HEX[i] }))
+        .sort((a, b) => b.score - a.score);
+      document.getElementById("finishScore").innerHTML = ranked
+        .map((r, idx) => `<div style="color:${r.color};">${idx === 0 ? "👑 " : `${idx + 1}위 `}${r.name}: <b>${r.score} pts</b></div>`)
+        .join("");
+      finishModal.style.display = "flex";
+      beep(523, 1046, 0.35, "triangle", 0.18);
     }
 
     function triggerPowerAction(playerIdx, power) {
       if (!running || (cooldowns[playerIdx] || 0) > 0) return;
-      cooldowns[playerIdx] = 14;
-      actionPulse = 12;
+      cooldowns[playerIdx] = 42;
+      actionPulses[playerIdx] = 14;
 
       const pct = Math.min(100, Math.round(power * 100));
       displayPower = Math.max(displayPower, pct);
 
-      let tierLabel = "SOFT", mult = 0.6, color = "#38bdf8";
-      if (power >= 0.72) { tierLabel = "MAX POWER!"; mult = 2.0; color = "#ef4444"; shakePower = 0.38; }
-      else if (power >= 0.42) { tierLabel = "GOOD!"; mult = 1.25; color = "#22c55e"; shakePower = 0.14; }
+      let tierLabel = "SOFT", mult = 0.65, color = "#00c3e3";
+      if (power >= 0.72) { tierLabel = "MAX POWER"; mult = 2.0; color = "#ff4554"; shakePower = 0.34; }
+      else if (power >= 0.42) { tierLabel = "GREAT"; mult = 1.25; color = "#2bd576"; shakePower = 0.12; }
 
-      const id = selectedSport.id;
       let pts = Math.round(100 * mult);
-      let msg = `P${playerIdx + 1} ${tierLabel} (${pct}%) +${pts}`;
+      let msg = `P${playerIdx + 1} ${tierLabel} · ${pct}%`;
 
-      if (id === "bowling") {
-        const targetPins = power >= 0.72 ? 10 : (power >= 0.42 ? 7 : 4);
+      if (selectedSport.id === "bowling") {
+        const pins = bowlingPinsByLane[playerIdx] || [];
+        const target = power >= 0.72 ? 10 : (power >= 0.42 ? 7 : 4);
         let knocked = 0;
-        interactiveObjects.forEach(o => {
-          if (o.type === "pin" && !o.fallen && knocked < targetPins) {
-            o.fallen = true; o.mesh.rotation.x = Math.PI / 2.2; o.mesh.position.y = 0.25;
-            knocked++;
+        pins.forEach(p => {
+          if (!p.fallen && knocked < target) {
+            p.fallen = true; p.mesh.rotation.x = Math.PI / 2.2; p.mesh.position.y = 0.2; knocked++;
           }
         });
-        pts = Math.round((knocked * 22) * (power >= 0.72 ? 1.3 : 1));
-        msg = targetPins === 10 ? `🎳 STRIKE!! MAX POWER (${pct}%)` : `🎳 ${knocked} PINS! (${pct}%) +${pts}`;
-      } else if (id === "swimming") {
-        msg = `🏊 P${playerIdx + 1} ${tierLabel} STROKE! (${pct}%) +${pts}`;
-      } else if (id === "rowing") {
-        msg = `🚣 P${playerIdx + 1} ${tierLabel} ROW! (${pct}%) +${pts}`;
-      } else if (id === "boxing") {
-        msg = `🥊 P${playerIdx + 1} ${tierLabel} PUNCH! (${pct}%) +${pts}`;
-      } else if (id === "archery") {
-        msg = `🏹 P${playerIdx + 1} ${tierLabel} SHOT! (${pct}%) +${pts}`;
-      } else if (id === "tennis") {
-        msg = `🎾 P${playerIdx + 1} ${tierLabel} SMASH! (${pct}%) +${pts}`;
+        const remaining = pins.filter(p => !p.fallen).length;
+        pts = Math.round(knocked * 22 * (power >= 0.72 ? 1.3 : 1));
+        msg = target === 10 ? `🎳 P${playerIdx + 1} STRIKE! +${pts}` : `🎳 P${playerIdx + 1} ${knocked} PINS +${pts}`;
+        if (remaining === 0) {
+          clearTimeout(bowlingResetTimers[playerIdx]);
+          bowlingResetTimers[playerIdx] = setTimeout(() => { if (running) resetBowlingLane(playerIdx); }, 1400);
+        }
       }
 
       playerScores[playerIdx] = (playerScores[playerIdx] || 0) + pts;
-      progress = Math.min(100, progress + (8 + 14 * mult) / Math.max(1, numPlayers * 0.65));
-      progressHud.textContent = `${Math.floor(progress)}%`;
       renderScorePills();
-      showCallout(msg, color, 750);
-      beep(380 + pct * 6, 620 + pct * 8, 0.14, power >= 0.72 ? "sawtooth" : "triangle", 0.14);
-
-      if (progress >= 100) {
-        running = false;
-        document.getElementById("finishTitle").textContent = `${selectedSport.name} CLEAR!`;
-        document.getElementById("finishScore").innerHTML = playerScores.map((s, i) => `P${i + 1}: <b>${s} pts</b>`).join("  ·  ");
-        finishModal.style.display = "flex";
-        beep(523, 1046, 0.35, "triangle", 0.2);
-      }
+      showCallout(msg, color, 720);
+      beep(380 + pct * 6, 620 + pct * 8, 0.13, power >= 0.72 ? "sawtooth" : "triangle", 0.12);
     }
 
     window.addEventListener("keydown", (e) => {
       if (!running) return;
       if (e.code === "Space") triggerPowerAction(0, 0.50);
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") triggerPowerAction(0, 0.92);
-      if (e.code === "KeyA" || e.code === "ArrowLeft") playerX = Math.max(-5, playerX - 0.8);
-      if (e.code === "KeyD" || e.code === "ArrowRight") playerX = Math.min(5, playerX + 0.8);
+      if (e.code === "KeyA" || e.code === "ArrowLeft") playerX = Math.max(-1.0, playerX - 0.3);
+      if (e.code === "KeyD" || e.code === "ArrowRight") playerX = Math.min(1.0, playerX + 0.3);
     });
 
     function animate() {
@@ -476,39 +730,54 @@
       if (!running) { renderer.render(scene, camera); return; }
 
       for (let i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i]--;
-      if (actionPulse > 0) actionPulse--;
+      for (let i = 0; i < actionPulses.length; i++) if (actionPulses[i] > 0) actionPulses[i]--;
 
       displayPower *= 0.93;
       powerFill.style.width = `${Math.min(100, displayPower)}%`;
-      powerLabel.textContent = displayPower >= 70 ? `🔥 MAX POWER ${Math.round(displayPower)}%` : `POWER ${Math.round(displayPower)}%`;
+      powerLabel.textContent = displayPower >= 72 ? `MAX POWER ${Math.round(displayPower)}%` : `POWER ${Math.round(displayPower)}%`;
 
+      const camDist = numPlayers >= 3 ? 10.6 : 9.0;
       if (shakePower > 0.01) {
         camera.position.x = (Math.random() - 0.5) * shakePower;
-        camera.position.y = 4.4 + (Math.random() - 0.5) * shakePower;
-        shakePower *= 0.85;
+        camera.position.y = 4.6 + (Math.random() - 0.5) * shakePower;
+        camera.position.z = camDist;
+        shakePower *= 0.84;
       } else {
-        camera.position.x = 0; camera.position.y = 4.4;
+        camera.position.x = 0; camera.position.y = 4.6; camera.position.z = camDist;
       }
 
       const t = performance.now() * 0.006;
       miiAvatars.forEach((av, idx) => {
-        av.position.x = THREE.MathUtils.lerp(av.position.x, (idx - (numPlayers - 1) / 2) * 2.2 + playerX * 0.6, 0.15);
-        av.position.y = Math.abs(Math.sin(t * 2 + idx)) * 0.18 + (actionPulse > 0 ? 0.35 : 0);
-        av.userData.lArm.rotation.x = actionPulse > 0 ? -1.4 : Math.sin(t * 3 + idx) * 0.7;
-        av.userData.rArm.rotation.x = actionPulse > 0 ? -1.4 : -Math.sin(t * 3 + idx) * 0.7;
-      });
+        const baseLX = getLaneX(idx);
+        const pulse = actionPulses[idx] || 0;
+        const offset = idx === 0 ? playerX * 0.5 : 0;
+        av.position.x = THREE.MathUtils.lerp(av.position.x, baseLX + offset, 0.16);
 
-      interactiveObjects.forEach(o => {
-        if (o.type === "gate") {
-          o.mesh.position.z += 0.25;
-          if (o.mesh.position.z > 8) { o.mesh.position.z = -56; o.mesh.position.x = (Math.random() - 0.5) * 8; }
-        } else if (o.type === "ball") {
-          o.mesh.position.z += o.vz;
-          if (o.mesh.position.z > 4) o.mesh.position.z = -18;
-        } else if (o.type === "bag") {
-          o.mesh.scale.setScalar(actionPulse > 0 ? 1.28 : 1);
+        if (selectedSport.id === "swimming") {
+          av.position.y = -0.45 + Math.sin(t * 3 + idx) * 0.08;
+          av.userData.lArm.rotation.x = Math.sin(t * (pulse > 0 ? 9 : 3) + idx) * 1.4;
+          av.userData.rArm.rotation.x = -Math.sin(t * (pulse > 0 ? 9 : 3) + idx) * 1.4;
+        } else {
+          av.position.y = Math.abs(Math.sin(t * 2 + idx)) * 0.12 + (pulse > 0 ? 0.32 : 0);
+          av.userData.lArm.rotation.x = pulse > 0 ? -1.4 : Math.sin(t * 3 + idx) * 0.6;
+          av.userData.rArm.rotation.x = pulse > 0 ? -1.4 : -Math.sin(t * 3 + idx) * 0.6;
         }
       });
+
+      gates.forEach(g => {
+        g.mesh.position.z += 0.24;
+        if (g.mesh.position.z > 6) {
+          g.mesh.position.z = -48;
+          g.mesh.position.x = g.laneX;
+        }
+      });
+      if (tennisBall) {
+        tennisBall.position.z += 0.28;
+        if (tennisBall.position.z > 4) tennisBall.position.z = -18;
+      }
+      if (boxingTarget) {
+        boxingTarget.scale.setScalar((actionPulses[0] || 0) > 0 ? 1.24 : 1);
+      }
 
       if (poseLandmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
@@ -532,17 +801,18 @@
                 }
               });
 
-              if (i === 0) playerX = ((lm[11].y - lm[12].y) * 18) || 0;
-
-              if (maxSpd > 0.052) {
-                const power = Math.min(1.0, Math.max(0.25, (maxSpd - 0.03) / 0.14));
+              if (i === 0) playerX = Math.max(-1, Math.min(1, ((lm[11].y - lm[12].y) * 12) || 0));
+              if (maxSpd > 0.095) {
+                const power = Math.min(1.0, Math.max(0.25, (maxSpd - 0.05) / 0.16));
                 triggerPowerAction(i, power);
               }
             }
             prevLandmarks[i] = lm;
 
             camCtx.fillStyle = PLAYER_HEX[i];
-            camCtx.beginPath(); camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 6, 0, Math.PI * 2); camCtx.fill();
+            camCtx.beginPath();
+            camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 6, 0, Math.PI * 2);
+            camCtx.fill();
           }
         }
       }
@@ -553,16 +823,20 @@
 
     async function startGame() {
       startBtn.disabled = true;
-      statusEl.textContent = "카메라와 3D 무대 준비 중...";
+      statusEl.textContent = "카메라와 3D 레인을 준비하고 있습니다...";
       if (audioCtx.state === "suspended") await audioCtx.resume();
       await goFullscreen();
 
       playerScores = new Array(numPlayers).fill(0);
       cooldowns = new Array(numPlayers).fill(0);
+      actionPulses = new Array(numPlayers).fill(0);
       prevLandmarks = [];
-      progress = 0; playerX = 0; displayPower = 0;
+      bowlingResetTimers = [];
+      timeLeft = GAME_DURATION;
+      playerX = 0; displayPower = 0;
       sportHud.textContent = `${selectedSport.icon} ${selectedSport.name}`;
-      progressHud.textContent = "0%";
+      timerHud.textContent = `${timeLeft}s`;
+      timerHud.classList.remove("urgent");
       renderScorePills();
       buildSportScene(selectedSport);
 
@@ -583,7 +857,7 @@
         }
         camPreview.style.display = "block";
       } catch (e) {
-        statusEl.textContent = "카메라 없이 키보드 모드(Space / Shift / A / D)로 시작합니다.";
+        statusEl.textContent = "키보드 테스트 모드(Space / Shift / A / D)로 시작합니다.";
       }
 
       menu.style.display = "none";
@@ -591,15 +865,27 @@
       hud.style.display = "flex";
       powerWrap.style.display = "block";
       running = true;
-      showCallout("GO!", "#0ea5e9", 700);
+      showCallout("GO!", "#00c3e3", 750);
       tickBgm();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!running) return;
+        timeLeft--;
+        timerHud.textContent = `${timeLeft}s`;
+        if (timeLeft <= 10) timerHud.classList.add("urgent");
+        if (timeLeft <= 3 && timeLeft > 0) beep(880, 660, 0.1, "triangle", 0.1);
+        if (timeLeft <= 0) finishGame();
+      }, 1000);
+
       startBtn.disabled = false;
     }
 
     startBtn.addEventListener("click", startGame);
     document.getElementById("replayBtn").addEventListener("click", startGame);
     const backToMenu = () => {
-      running = false; hud.style.display = "none"; powerWrap.style.display = "none";
+      running = false; clearInterval(timerInterval); bowlingResetTimers.forEach(t => clearTimeout(t));
+      hud.style.display = "none"; powerWrap.style.display = "none";
       camPreview.style.display = "none"; finishModal.style.display = "none"; menu.style.display = "flex";
     };
     document.getElementById("homeBtn").addEventListener("click", backToMenu);
