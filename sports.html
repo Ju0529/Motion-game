@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>AERO SPORTS 3D — 5s Countdown Edition</title>
+  <title>AERO SPORTS 3D — 1~4P Multiplayer Edition</title>
   <style>
     :root {
       --p1: #ff4554;
@@ -129,7 +129,7 @@
 
     #camPreview {
       display: none; position: fixed; bottom: 18px; right: 18px; z-index: 20;
-      width: 136px; height: 86px; border-radius: 18px; overflow: hidden;
+      width: 156px; height: 98px; border-radius: 18px; overflow: hidden;
       border: 1.5px solid rgba(255, 255, 255, 0.75); background: #0f172a;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
@@ -257,11 +257,11 @@
       <span class="logo">Aero Sports 3D</span>
       <span class="joyDot" style="background:var(--p2);"></span>
     </div>
-    <div class="subTitle">모든 게임 5초 카운트다운 시작 · 60m 결승선 레이스 & 볼링·양궁·복싱</div>
+    <div class="subTitle">1–4인 동시 인식 · 5초 카운트다운 · 60m 결승선 레이스 & 볼링·양궁·복싱</div>
 
     <div class="segmented" id="playerSeg">
-      <button class="segBtn active" data-p="1">1P</button>
-      <button class="segBtn" data-p="2">2P</button>
+      <button class="segBtn" data-p="1">1P</button>
+      <button class="segBtn active" data-p="2">2P</button>
       <button class="segBtn" data-p="3">3P</button>
       <button class="segBtn" data-p="4">4P</button>
     </div>
@@ -292,7 +292,7 @@
     const PLAYER_COLORS = [0xff4554, 0x00c3e3, 0x2bd576, 0xffb800];
     const PLAYER_HEX = ["#ff4554", "#00c3e3", "#2bd576", "#ffb800"];
 
-    // Custom Background Images per sport (upload to GitHub and enter filename here)
+    // Custom Background Images per sport (upload to GitHub folder with these filenames)
     const BG_IMAGES = {
       swimming: "swimming_bg.jpg",
       rowing:   "rowing_bg.jpg",
@@ -318,7 +318,7 @@
     ];
 
     let selectedSport = SPORTS[0];
-    let numPlayers = 1;
+    let numPlayers = 2; // Default 2P
     let running = false;
     let countingDown = false;
     let poseLandmarker = null;
@@ -558,7 +558,6 @@
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
 
-      // Apply custom image background if set in BG_IMAGES, otherwise use sky color
       const imgFile = BG_IMAGES[sp.id];
       if (imgFile) {
         scene.background = texLoader.load(imgFile, undefined, undefined, () => {
@@ -828,7 +827,12 @@
             }
             prevLandmarks[i] = lm;
             camCtx.fillStyle = PLAYER_HEX[i];
-            camCtx.beginPath(); camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 6, 0, Math.PI * 2); camCtx.fill();
+            camCtx.beginPath(); camCtx.arc(sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height, 8, 0, Math.PI * 2); camCtx.fill();
+            camCtx.fillStyle = "#fff";
+            camCtx.font = "bold 9px sans-serif";
+            camCtx.textAlign = "center";
+            camCtx.textBaseline = "middle";
+            camCtx.fillText(`P${i + 1}`, sorted[i].nx * camCanvas.width, ((lm[11].y + lm[12].y) / 2) * camCanvas.height);
           }
         }
       }
@@ -851,7 +855,7 @@
         if (c > 0) {
           countdownNum.textContent = c;
           countdownNum.style.animation = "none";
-          void countdownNum.offsetWidth; // trigger reflow
+          void countdownNum.offsetWidth;
           countdownNum.style.animation = "pop 0.8s ease-out";
           beep(c <= 3 ? 660 : 520, c <= 3 ? 600 : 480, 0.12, "triangle", 0.14);
         } else if (c === 0) {
@@ -909,7 +913,8 @@
               modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
               delegate: "GPU"
             },
-            runningMode: "VIDEO", numPoses: numPlayers
+            runningMode: "VIDEO",
+            numPoses: 4 // Always detect up to 4 players
           });
         }
         if (!video.srcObject) {
